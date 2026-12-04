@@ -23,3 +23,14 @@ python -m dya.pipeline.nightly --fake --date 2026-12-05
 `--fake` 使用脱敏 CLI 样例和本地模型替身，默认写入与真实模式分开的 `dya-fake.db`。用 `--db PATH` 可指定其他数据库。加 `--dry-run` 可以用内存数据库预览。
 
 真实模式读取 `~/.config/dya/config.toml`，参考 `deploy/config.example.toml`。启动前确认抖音 CLI 已授权，模型密钥放私有配置或 `DEEPSEEK_API_KEY`。
+
+### 手机端页面
+
+先生成当天的测试简报，再用同一个离线数据库启动页面。
+
+```sh
+python -m dya.pipeline.nightly --fake --db ./dya-fake.db
+DYA_DB_PATH=./dya-fake.db DYA_WEB_FAKE=1 python -m uvicorn dya.web.app:app --host 127.0.0.1 --port 8787
+```
+
+打开 `http://127.0.0.1:8787/`。简报的入库和跳过会刷新处理进度，写灵感会自动入库。知识库支持全文、钩子和标签筛选。设置里的生成时间是北京时间，定时服务在 M3 接入。

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}卡片详情 · 对标雷达{% endblock %}
+{% block body %}
+<a class="text-link" href="/kb">← 知识库</a>
+<header class="page-heading"><h1>{{ item.card.headline if item.card else item.title }}</h1></header>
+<section class="panel detail">
+  {% if item.hook_type %}<p class="context">{{ item.hook_type }}</p>{% endif %}
+  {% if item.angle %}<h2>选题角度</h2><p>{{ item.angle }}</p>{% endif %}
+  {% if item.pain_point %}<h2>受众痛点</h2><p>{{ item.pain_point }}</p>{% endif %}
+  {% if item.beats %}<h2>结构节奏</h2><ol>{% for beat in item.beats %}<li>{{ beat }}</li>{% endfor %}</ol>{% endif %}
+  {% if item.takeaways %}<h2>可借鉴之处</h2><ul>{% for take in item.takeaways %}<li>{{ take }}</li>{% endfor %}</ul>{% endif %}
+  {% if item.note %}<h2>我的灵感</h2><p class="quote">{{ item.note }}</p>{% endif %}
+  <details><summary>原文 · 仅备查</summary><p class="transcript">{{ item.text or '暂无作品原文' }}</p></details>
+  {% if item.link %}<a class="text-link" href="{{ item.link }}" rel="noopener noreferrer" target="_blank">打开抖音原作品</a>{% endif %}
+</section>
+<section class="panel">
+  <form class="form-stack" method="post" action="/kb/{{ item.id }}/tags">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>标签（逗号分隔）<input name="tags" value="{{ item.tags | join('，') }}" maxlength="250"></label>
+    <button class="primary">保存标签</button>
+  </form>
+  <form class="delete-form" method="post" action="/kb/{{ item.id }}/delete">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">从知识库移除</button>
+  </form>
+</section>
+{% endblock %}

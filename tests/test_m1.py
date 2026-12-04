@@ -179,3 +179,35 @@ def test_dry_run_creates_no_database_file(tmp_path, capsys):
     output = json.loads(capsys.readouterr().out)
     assert output["dry_run"] and output["selected"] > 0
     assert not filename.exists()
+
+
+@pytest.mark.parametrize(("rejected", "expected_calls", "expected_cards"), [(1, 2, 1), (9, 6, 0)])
+def test_relevance_zero_replaces_at_most_five_candidates(repo, rejected, expected_calls, expected_cards):
+    class RelevanceSequence:
+        calls = 0
+
+        def complete(self, system, material):
+            self.calls += 1
+            card = json.loads(FakeLLM().complete(system, material))
+            if self.calls <= rejected:
+                card["relevance"] = 0
+            return json.dumps(card)
+
+    llm = RelevanceSequence()
+    config = replace(Config(), keywords=("测试",), daily_limit=1)
+    row = run_nightly(repo, FakeCli(), llm, config, DAY)
+    assert row["status"] == "ok"
+    assert row["n_selected"] == expected_cards
+    assert llm.calls == expected_calls
+
+
+def test_unauthorized_session_records_auth_required_before_reading_sources(repo):
+    class SignedOut:
+        def run(self, *args):
+            assert args == ("auth", "status")
+            return {"logged_in": False, "credential_status": "missing"}
+
+    row = run_nightly(repo, SignedOut(), FakeLLM(), Config(), DAY)
+    assert row["status"] == "failed"
+    assert row["error"] == "AUTH_REQUIRED"
+    assert not repo.items(DAY.isoformat())
