@@ -59,3 +59,21 @@
 ## 2026-12-04 #10 M3.8 验收通过，已合并部署
 - 详见 `docs/reviews/M3.8-review.md`。真实 CLI 1.0.10 上 `cli_version` 记录正常。
 - 目前没有新任务。下一项（粘贴分享链接入库）等用户确认后我写在这里。
+
+## 2026-12-04 #11 开工 M3.9「粘贴分享链接入库」（用户已同意）——分支 `gpt/m3.9`
+**为什么**：抖音下线搜索后，在别处刷到的好对标没有低成本的收集方式。用户在抖音点「分享 → 复制链接」，粘贴到我们网页，就自动拆解并存进结构库。
+
+**交互**（遵守 `docs/design/DESIGN-v1.md`）：
+- 结构库页顶部加一个折叠区「＋ 粘贴分享链接」：一个文本框（可一次粘贴多条分享文案，≤2000 字，最多 5 个链接）+「拆解入库」按钮。
+- 提交后后台处理（同找对标：表 + `python -m dya.imports --id N` 子进程 + 页面每 3 秒轮询）。每个链接一行状态：解析中 / 已入库（显示卡片标题，可点进详情）/ 已在结构库 / 失败原因（中文）。
+- 成功即**直接入库**（标签「链接」），因为是用户主动挑的；结构库里照常可移除。
+
+**解析**：
+- 支持分享文案里的 `https://v.douyin.com/xxxx/` 短链，以及 `iesdouyin.com/share/video/<id>`、`douyin.com/video/<id>`、`douyin.com/note/<id>` 长链。
+- 短链用 httpx **逐跳**解析重定向（`follow_redirects=False`，最多 3 跳，每跳超时 5 秒），只从 Location / URL 里提取作品 ID，**不抓页面内容**。
+- **SSRF 防护（必做）**：每一跳的主机必须是 `douyin.com`、`v.douyin.com`、`www.douyin.com`、`www.iesdouyin.com`、`iesdouyin.com` 之一（精确或白名单子域），只允许 https；拒绝 IP 地址、端口、其他主机；拒绝重定向到白名单外。
+- 拿到 ID 后：`video get`（批量）+ `video text` → `generate_card` → 写 videos 与 kb_cards（`card` 字段存完整卡片，tags `["链接"]`）。预算与每晚任务共用。
+
+**测试**：分享文案抽取（含中文、多条、重复）；短链逐跳解析（httpx MockTransport）；SSRF：非白名单主机、IP、http、带端口、重定向出白名单全部拒绝；已在结构库去重；预算用完的提示；端到端（FakeCli + FakeLLM）。
+**真实验证**：你 Mac 上可以用自己抖音里任意视频的分享链接试解析（只读）；报告里写明实测的短链形态。
+交付：`reports/M3.9.md`，BOARD 标 REVIEW。约束同前：不动 deploy/、不加依赖。
