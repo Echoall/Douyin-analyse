@@ -50,7 +50,7 @@ def rank_candidates(candidates, day, totals, known_hooks=None):
         candidate.score = (
             0.35 * normalize(viral, 0) + 0.20 * normalize(save, 1)
             + 0.10 * normalize(talk, 2) + 0.10 * fresh + 0.25 * pref
-            + (1.0 if candidate.source == "favorite" else 0.0)
+            + {"favorite": 1.0, "like": 0.5}.get(candidate.source, 0.0)
         )
         candidate.score_detail = {
             "viral_ratio": ratio, "followers_unknown": unknown, "save_rate": save,

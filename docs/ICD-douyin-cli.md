@@ -73,6 +73,13 @@ high_quality_text              ← 可能为空，最长约 3500 字（截断）
 
 两次调用间隔 ≥1 秒；每晚总调用 ≤150 次。实测单次延迟 0.3–1.5 秒。
 
+## 9. CLI 1.0.10（2026-12-04 22:46 北京，自动升级）重大变化
+- **删除**：`search` 整组命令（视频/综合/图文/用户/图片搜索）；服务端视频搜索返回 `28001056 该能力API已下线，不再支持调用`。`video upload/publish`、`comment create/reply` 也已删除。
+- **保留**：`user favorites/likes/following/profile/follower-count/mutuals`、`video get/list/text/parse`、`history video/live/comment`、`comment list/reply-list`、`auth`、`avatar`。
+- `user likes`：`data.data` 含 `AwemeList`、`ItemIds`、`ItemTimeMap`（作品 ID→点赞毫秒时间）、`Cursor`、`HasMore`、`FilterReason`。
+- `history video`：`data.data` 含 `AwemeList`、`ItemDateMap`（作品 ID→观看毫秒时间）、`Cursor`、`HasMore`、`Total`。条目结构与收藏相同（ItemInfo / RelatedUserInfo / StatisticsInfo）。
+- 影响：关键词补充改为"新点赞 + 近一天刷到过 + AI 粗筛"；作者粉丝数无法再查（只用缓存）；找对标只能在自己的视频池里找。
+
 ## 变更日志
 - 2026-12-04：建档，完成 M0 实测（第 1–7 节）。
 - 2026-12-04 19:20（北京）：实测 Access Token 过期后 `auth status` 返回 `logged_in=false, credential_status=expired`；调用任一业务命令（`user follower-count`）后自动续期，状态回到 `valid`，新令牌约 6 小时有效。夜间任务据此改为：只有 missing/invalid/要求重新授权才判 AUTH_REQUIRED，expired 时先用 `user follower-count` 触发续期。

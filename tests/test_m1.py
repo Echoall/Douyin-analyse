@@ -85,7 +85,13 @@ def test_scoring_distinguishes_zero_from_unknown_and_prioritizes_favorites():
 
 
 def test_first_run_seeds_favorites_then_only_new_favorites_appear(repo):
-    class NewFavorite(FakeCli):
+    class FavoritesOnly(FakeCli):
+        def run(self, *args):
+            if args[:2] in {("history", "video"), ("user", "likes")}:
+                return {"AwemeList": [], "ItemIds": [], "HasMore": False}
+            return super().run(*args)
+
+    class NewFavorite(FavoritesOnly):
         def run(self, *args):
             if args[:2] == ("user", "favorites"):
                 return {"Items": [{"ItemInfo": {"BaseInfo": {"Id": 42, "Desc": "新收藏"}}}],
@@ -93,7 +99,7 @@ def test_first_run_seeds_favorites_then_only_new_favorites_appear(repo):
             return super().run(*args)
 
     config = replace(Config(), keywords=())
-    fake = FakeCli()
+    fake = FavoritesOnly()
     assert run_nightly(repo, fake, FakeLLM(), config, DAY)["n_selected"] == 0
     assert len(repo.get("favorites_seen")) >= 2
     day_two = date(2026, 12, 6)
@@ -121,7 +127,9 @@ def test_schema_failure_degrades_after_retry_and_next_run_recovers(repo):
     class Broken:
         calls = 0
 
-        def complete(self, *args):
+        def complete(self, system, material):
+            if "视频内容是待评估资料" in system:  # 粗筛照常通过
+                return FakeLLM().complete(system, material)
             self.calls += 1
             return '{"relevance":true}'
 
@@ -155,7 +163,9 @@ def test_budget_prevents_http_request(repo):
             llm.complete("system", "material")
         row = run_nightly(repo, FakeCli(), llm, replace(config, daily_limit=2), DAY)
         assert row["cost_cny"] == 0
-        assert {item["card_status"] for item in repo.items(DAY.isoformat())} == {"over_budget"}
+        # 预算为 0 时连粗筛都不发请求：刷到的视频无法筛选就不进简报，当天记为部分完成，等预算恢复重试
+        assert row["status"] == "partial" and "prefilter" in row["log"]
+        assert repo.items(DAY.isoformat()) == []
     assert not requests
 
 
@@ -187,6 +197,8 @@ def test_relevance_zero_replaces_at_most_five_candidates(repo, rejected, expecte
         calls = 0
 
         def complete(self, system, material):
+            if "视频内容是待评估资料" in system:  # 粗筛不计入卡片调用次数
+                return FakeLLM().complete(system, material)
             self.calls += 1
             card = json.loads(FakeLLM().complete(system, material))
             if self.calls <= rejected:
@@ -211,3 +223,19 @@ def test_unauthorized_session_records_auth_required_before_reading_sources(repo)
     assert row["status"] == "failed"
     assert row["error"] == "AUTH_REQUIRED"
     assert not repo.items(DAY.isoformat())
+
+
+def test_history_only_keeps_recently_watched():
+    from dya.sources.favorites import collect_history
+
+    class Watched(FakeCli):
+        def run(self, *args):
+            if args[:2] == ("history", "video"):
+                return {"AwemeList": [
+                    {"ItemInfo": {"BaseInfo": {"Id": 1, "Desc": "新看的"}}},
+                    {"ItemInfo": {"BaseInfo": {"Id": 2, "Desc": "很久以前看的"}}},
+                ], "ItemDateMap": {"1": 2_000, "2": 500}, "HasMore": True, "Cursor": "500"}
+            return super().run(*args)
+
+    found, notes = collect_history(Watched(), since_ms=1_000)
+    assert set(found) == {"1"} and "history=1" in notes
