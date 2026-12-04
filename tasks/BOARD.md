@@ -40,6 +40,7 @@ Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage �
 - [ ] T1 网页内重新扫码登录（PRD F10）：新增 `/auth` 页。调用 `auth login --begin` 显示二维码图片和 `verification_url`（手机上可"在抖音中打开"），按钮触发 `auth login --complete`。白名单只新增这两个精确组合，不允许 `--force` 以外的参数；二维码只在该页内联显示、不落仓库。登录失效时简报页红条链接到此页。
 - [ ] T2 七天验证看板（PRD §6、F11）：新增 `/stats`：近 7 天打开天数、每天处理用时、入库率、灵感条数，并标出是否达到 PRD §6 门槛。
 - [ ] T3 拆解失败卡片的体验：`failed` / `over_budget` 卡片显示标题、互动数据和"原因 + 何时自动重试"，入库按钮仍可用。
+- [ ] T5 相关度参与最终排序（见 INBOX #6）
 - [ ] T4 `reports/M3.5.md`，BOARD 标 REVIEW。
 
 ## 决策记录

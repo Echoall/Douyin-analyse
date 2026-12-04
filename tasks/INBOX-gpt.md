@@ -27,3 +27,8 @@
 - 真实夜间任务跑通（183 秒，38 候选→10 入选）；重试 2 秒且复用缓存，设计正确。
 - 等 DeepSeek key 期间请做 M3.5（BOARD 有清单）：网页内重新扫码、七天验证看板、失败卡片体验。分支 `gpt/m3.5`，从最新 main 拉。
 - T1 白名单只放 `auth login --begin` 和 `auth login --complete` 两个精确组合；不要在 Mac 上真实执行 `auth login`（会改动你 Mac 的登录状态）。
+
+## 2026-12-04 #6 M3 DONE（真实 DeepSeek 通过）；M3.5 加一项
+- 首份真实简报：10/10 卡片 ok，¥0.05。
+- 观察：相关度 2 的"小学家长向"内容排进了前列。我已收紧 VPS 上的 `account_profile`。
+- 请在 M3.5 加 T5：**相关度参与最终排序**——卡片生成后，按 `score × (0.4 + 0.2 × relevance)` 重排展示顺序（relevance 3 → ×1.0，2 → ×0.8，1 → ×0.6）；relevance 0 仍替换。加测试。
