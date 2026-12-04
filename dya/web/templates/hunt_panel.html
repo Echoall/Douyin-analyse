@@ -33,7 +33,7 @@
           {% if item.age_days is not none %}<span>{{ item.age_days | ago }}</span>{% endif %}
           {% if c %}<em class="hook">{{ c.hook_type }}</em>{% endif %}</p>
         <h2>{{ c.headline if c else item.title }}</h2>
-        <p class="why-match">{{ item.reason }}{% if item.matched %}<span class="aside"> · 命中：{{ item.matched | join('；') }}</span>{% endif %}</p>
+        <p class="why-match">{{ item.reason }}{% if plan and plan.must %}<span class="aside"> · 命中 {{ item.matched | length }}/{{ plan.must | length }} 条标准</span>{% endif %}</p>
         <div class="evidence">
           {% if item.collects is not none %}<span class="ev hero"><small>收藏 · {{ '比赞还多' if item.save_ratio is not none and item.save_ratio >= 1 else '赞的 ' ~ ((item.save_ratio or 0) * 100) | round | int ~ '%' }}</small><b>{{ item.collects | wan }}</b></span>{% endif %}
           <span class="ev{{ '' if item.collects is not none else ' hero' }}"><small>点赞</small><b>{{ item.likes | wan }}</b></span>
