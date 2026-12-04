@@ -2,10 +2,23 @@ import json
 import time
 
 from dya import metrics
+from dya.cli.adapter import REMOVED_CODE, REMOVED_PREFIX
 
 
 def card_data(value, default):
     return json.loads(value) if value else default
+
+
+def run_details(row):
+    data = dict(row)
+    data["cli_version"] = next(
+        (line.partition("=")[2] for line in (data.get("log") or "").splitlines()
+         if line.startswith("cli_version=")),
+        "",
+    )
+    error = data.get("error") or ""
+    data["removed_command"] = error.removeprefix(REMOVED_PREFIX) if REMOVED_CODE.fullmatch(error) else ""
+    return data
 
 
 BEAT_PREFIXES = ("开头：", "中段：", "结尾：", "开头:", "中段:", "结尾:")

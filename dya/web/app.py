@@ -31,7 +31,7 @@ from dya.db.migrate import connect, migrate
 from dya.db.repo import Repository
 from dya.llm.card import HOOKS
 from dya.scoring import BEIJING
-from dya.web.data import act, decode_item, library, undo
+from dya.web.data import act, decode_item, library, run_details, undo
 from dya.web import security
 
 
@@ -297,7 +297,8 @@ def create_app(config=None, *, fake=False, auth=True):
 
     @app.get("/runs")
     def runs(request: Request, repo: Repository = Depends(repository)):
-        history = repo.db.execute("SELECT * FROM runs ORDER BY run_date DESC LIMIT 30").fetchall()
+        rows = repo.db.execute("SELECT * FROM runs ORDER BY run_date DESC LIMIT 30").fetchall()
+        history = [run_details(row) for row in rows]
         return page(request, "runs.html", active="runs", runs=history, day=today())
 
     @app.post("/runs/retry")

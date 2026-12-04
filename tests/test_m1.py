@@ -136,7 +136,7 @@ def test_schema_failure_degrades_after_retry_and_next_run_recovers(repo):
     recovered, = repo.items(DAY.isoformat())
     assert recovered["id"] == first["id"]
     assert recovered["card_status"] in {"ok", "title_only"}
-    assert fake.count == requests_before_retry + 1
+    assert fake.count == requests_before_retry + 2
 
 
 def test_budget_prevents_http_request(repo):
@@ -206,6 +206,8 @@ def test_relevance_zero_replaces_at_most_five_candidates(repo, rejected, expecte
 def test_unauthorized_session_records_auth_required_before_reading_sources(repo):
     class SignedOut:
         def run(self, *args):
+            if args == ("--version",):
+                return {"version": "fixture"}
             assert args == ("auth", "status")
             return {"logged_in": False, "credential_status": "missing"}
 

@@ -1,12 +1,13 @@
 import argparse
 import fcntl
 import json
+import re
 from contextlib import closing, contextmanager
 from dataclasses import asdict
 from datetime import date, datetime, time
 from pathlib import Path
 
-from dya.cli.adapter import CliError, RealCli
+from dya.cli.adapter import REMOVED_CODE, CliError, RealCli
 from dya.cli.fake import FakeCli
 from dya.config import load_config
 from dya.db.migrate import connect, migrate
@@ -18,6 +19,27 @@ from dya.scoring import BEIJING, rank_candidates
 from dya.sources.enrich import enrich
 from dya.sources.favorites import collect_favorites, collect_history, collect_recent_likes
 from dya.sources.prefilter import relevant
+
+
+VERSION = re.compile(r"(?:douyin-open-cli version )?(v?\d+\.\d+\.\d+(?:[-+][a-zA-Z0-9.+-]+)?|fixture)")
+
+
+def cli_version_notes(cli):
+    try:
+        value = cli.run("--version").get("version", "")
+        match = VERSION.fullmatch(value) if isinstance(value, str) and len(value) <= 100 else None
+        return [f"cli_version={match[1]}" if match else "cli_version=unknown"]
+    except CliError as error:
+        return ["cli_version=unknown", f"version: {error}"]
+
+
+def removed_in(notes):
+    for note in notes:
+        _, marker, tail = note.partition(": ")
+        code = tail.split(" [", 1)[0]
+        if marker and REMOVED_CODE.fullmatch(code):
+            return code
+    return None
 
 
 def restore_candidate(record):
@@ -55,7 +77,7 @@ def collect(repo, cli, day, keywords, llm=None, profile=""):
         likes, like_notes = collect_recent_likes(cli, since - 29 * 86400 * 1000)
         notes.extend(like_notes)
         kept, ok = relevant(llm, list(likes.values()), profile, keywords, 10) if likes else ([], True)
-        if ok:
+        if ok and not removed_in(like_notes):
             saved["like"] = list(map(asdict, kept))
             notes.append(f"like_kept={len(kept)}")
         else:
@@ -65,7 +87,7 @@ def collect(repo, cli, day, keywords, llm=None, profile=""):
         history, history_notes = collect_history(cli, since)
         notes.extend(history_notes)
         kept, ok = relevant(llm, list(history.values()), profile, keywords, 15) if history else ([], True)
-        if ok:
+        if ok and not removed_in(history_notes):
             saved["history"] = list(map(asdict, kept))
             notes.append(f"history_kept={len(kept)}")
         else:
@@ -197,15 +219,18 @@ def run_nightly(repo, cli, llm, config, run_date):
 
     with repo.db:
         repo.start(day)
+    version_notes = cli_version_notes(cli)
     try:
         ensure_auth(cli)
     except CliError as error:
+        notes = [*version_notes, f"auth: {error}"]
         with repo.db:
-            repo.finish(day, "failed", 0, len(repo.items(day)), [], error.code)
+            repo.finish(day, "failed", 0, len(repo.items(day)), notes, removed_in(notes) or error.code)
         return repo.run(day)
 
     keywords = repo.keywords(config.keywords)
     candidates, notes, sources_failed = collect(repo, cli, day, keywords, llm, config.account_profile)
+    notes[:0] = version_notes
     notes.append(f"candidates={len(candidates)}")
     key = f"nightly:{day}:enriched"
     enriched = repo.get(key)
@@ -230,9 +255,10 @@ def run_nightly(repo, cli, llm, config, run_date):
     notes.extend(card_notes)
 
     with repo.db:
-        errors = sources_failed or bool(enrichment_notes) or cards_failed
+        removed = removed_in(notes)
+        errors = sources_failed or bool(enrichment_notes) or cards_failed or removed
         status = "partial" if errors else "ok"
-        repo.finish(day, status, len(candidates), len(repo.items(day)), notes)
+        repo.finish(day, status, len(candidates), len(repo.items(day)), notes, removed)
     return repo.run(day)
 
 
