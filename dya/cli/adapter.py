@@ -53,11 +53,11 @@ def unpack(response: dict, args: tuple[str, ...], returncode: int = 0) -> dict:
     if returncode or response.get("ok") is not True or str(business_code) != "0":
         if unknown_command(error.get("message"), envelope.get("err_msg")):
             raise removed_command(args)
-        raise CliError(
-            error.get("code") or (business_code if business_code else "CLI_ERROR"),
-            error.get("log_id") or envelope.get("log_id") or "",
-            bool(error.get("retryable")),
-        )
+        code = error.get("code") or (business_code if business_code else "CLI_ERROR")
+        found = re.search(r"err_no=(\d{5,9})", str(error.get("message") or ""))
+        if code == "API_ERROR" and found:
+            code = f"API_ERROR_{found[1]}"  # 保留业务码，便于区分"已下线 / 只能查自己"等永久限制
+        raise CliError(code, error.get("log_id") or envelope.get("log_id") or "", bool(error.get("retryable")))
     if args[:1] == ("auth",):
         return envelope
     body = envelope.get("data")

@@ -86,6 +86,17 @@ high_quality_text              ← 可能为空，最长约 3500 字（截断）
 - 仍可用：`user favorites / likes`、`history video`（条目自带标题、描述、四项互动数据、作者昵称）。
 - 影响：对标作品只剩列表里的标题 + 描述 + 互动数据，没有全文；拆解卡片只能 `title_only`。
 
+## 11. 2026-12-05 01:31（北京）VPS 实测：几乎全部关闭
+| 命令 | 状态 |
+|---|---|
+| `user favorites` | ✅ 可用（别人的作品：标题、描述、四项互动数据、作者） |
+| `video list` | ✅ 可用（本人作品） |
+| `video text` | ⚠️ 只能查本人作品（`28001007`） |
+| `comment list` | 未测（本人作品） |
+| `user likes`、`history video`、`user profile`、`user following`、`video get`、`user follower-count` | ❌ `28001056 已下线` |
+- CLI 1.0.12 已发布（尚未安装）。
+- 令牌续期触发改用 `user favorites --count 1`。
+
 ## 变更日志
 - 2026-12-04：建档，完成 M0 实测（第 1–7 节）。
 - 2026-12-04 19:20（北京）：实测 Access Token 过期后 `auth status` 返回 `logged_in=false, credential_status=expired`；调用任一业务命令（`user follower-count`）后自动续期，状态回到 `valid`，新令牌约 6 小时有效。夜间任务据此改为：只有 missing/invalid/要求重新授权才判 AUTH_REQUIRED，expired 时先用 `user follower-count` 触发续期。
