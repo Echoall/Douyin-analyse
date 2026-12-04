@@ -41,18 +41,18 @@ def test_brief_actions_htmx_and_library(web):
     client, ids, config = web
     home = client.get("/")
     assert home.status_code == 200
-    assert "0 / 2 张" in home.text
+    assert 'id="count"><b>0</b> / 2' in home.text
     token = csrf(home)
     keep = client.post(f"/items/{ids[0]}/note",
                        data={"csrf": token, "note": "把原题放在前面"},
                        headers={"Origin": ORIGIN, "HX-Request": "true"})
     assert keep.status_code == 200
     assert "<!doctype html>" not in keep.text
-    assert 'id="brief"' in keep.text and "1 / 2 张" in keep.text
+    assert 'id="brief"' in keep.text and 'data-done="1"' in keep.text
     assert "已入库" in keep.text
     skip = client.post(f"/items/{ids[1]}/skip", data={"csrf": token},
                        headers={"Referer": f"{ORIGIN}/", "HX-Request": "true"})
-    assert "今日完成" in skip.text and "2 / 2 张" in skip.text
+    assert "今天的看完了" in skip.text and 'data-done="2"' in skip.text
 
     library = client.get("/kb", params={"hook": "提问", "q": "原题"})
     assert "把原题放在前面" in library.text
@@ -61,7 +61,7 @@ def test_brief_actions_htmx_and_library(web):
         history = dict(db.execute("SELECT type, COUNT(*) FROM events GROUP BY type").fetchall())
         assert history == {"open": 1, "act": 2, "finish": 1}
     details = client.get(f"/kb/{kb_id}")
-    assert "原文 · 仅备查" in details.text
+    assert "原文（仅备查" in details.text
     assert client.post(f"/kb/{kb_id}/tags", data={"csrf": token, "tags": "选题，备课"},
                        headers={"Origin": ORIGIN}, follow_redirects=False).status_code == 303
     assert "把原题放在前面" in client.get("/kb", params={"tag": "备课"}).text
@@ -78,7 +78,7 @@ def test_csrf_rejects_cross_origin_absent_origin_and_bad_token(web):
     assert client.post(endpoint, data={"csrf": token},
                        headers={"Origin": "http://testserver.evil.example"}).status_code == 403
     assert client.post(endpoint, data={"csrf": "invalid"}, headers={"Origin": ORIGIN}).status_code == 403
-    assert "0 / 2 张" in client.get("/").text
+    assert 'id="count"><b>0</b> / 2' in client.get("/").text
 
 
 def test_host_allowlist_rejects_other_tailscale_names_and_accepts_configured_names(web):
@@ -86,7 +86,7 @@ def test_host_allowlist_rejects_other_tailscale_names_and_accepts_configured_nam
     for host in ("unknown.example", "another.office.ts.net", "localhost.unknown.example"):
         denied = client.get("/", headers={"Host": host})
         assert denied.status_code == 400
-        assert "每日简报" not in denied.text
+        assert "晨报" not in denied.text
         assert not denied.cookies
     for host in ("127.0.0.1:8787", "100.125.59.79:8787", "claude-vps.office.ts.net"):
         assert client.get("/", headers={"Host": host}).status_code == 200

@@ -29,7 +29,7 @@ from dya.db.migrate import connect, migrate
 from dya.db.repo import Repository
 from dya.llm.card import HOOKS
 from dya.scoring import BEIJING
-from dya.web.data import act, decode_item, library
+from dya.web.data import act, decode_item, library, undo
 
 
 WEB_ROOT = Path(__file__).parent
@@ -54,6 +54,24 @@ def create_app(config=None, *, fake=False):
     config = config or load_config()
     secret = config.web_secret.encode() or secrets.token_bytes(32)
     templates = Jinja2Templates(directory=WEB_ROOT / "templates")
+
+    def wan(value):
+        if value is None:
+            return "—"
+        value = int(value)
+        if value >= 10000:
+            return f"{value / 10000:.1f}".rstrip("0").rstrip(".") + "万"
+        return f"{value:,}"
+
+    def month_day(ts):
+        return datetime.fromtimestamp(int(ts), BEIJING).strftime("%m/%d") if ts else ""
+
+    def ago(days):
+        if days is None:
+            return ""
+        return "今天" if days < 1 else f"{round(days)} 天前"
+
+    templates.env.filters.update(wan=wan, md=month_day, ago=ago)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -92,8 +110,10 @@ def create_app(config=None, *, fake=False):
         if new_cookie:
             seed = secrets.token_urlsafe(32)
             token = f"{seed}.{sign(seed)}"
+        now = datetime.now(BEIJING)
+        masthead = f"{now.month} 月 {now.day} 日 · 周{'一二三四五六日'[now.weekday()]}"
         response = templates.TemplateResponse(
-            request=request, name=name, context={"csrf": token, **context}
+            request=request, name=name, context={"csrf": token, "masthead": masthead, **context}
         )
         if new_cookie:
             response.set_cookie(COOKIE, token, httponly=True, secure=request.url.scheme == "https", samesite="strict")
@@ -113,11 +133,14 @@ def create_app(config=None, *, fake=False):
             raise HTTPException(403, "无效的安全令牌")
         return form
 
-    def render_brief(request, repo, day, partial=False):
+    def render_brief(request, repo, day, partial=False, last=None):
+        items = [decode_item(row) for row in repo.items(day)]
+        ratios = [item["save_ratio"] for item in items if item["save_ratio"] is not None]
         return page(
             request, "brief_panel.html" if partial else "brief.html", active="brief",
-            day=day, items=[decode_item(row) for row in repo.items(day)],
+            day=day, items=items, save_max=max(ratios) if ratios else 1,
             progress=metrics.progress(repo.db, day), run=repo.run(day), is_today=day == today(),
+            last=last,
         )
 
     @app.get("/")
@@ -130,12 +153,22 @@ def create_app(config=None, *, fake=False):
     @app.post("/items/{ident}/{action}")
     def item_action(ident: int, action: str, request: Request, form=Depends(verified_form),
                     repo: Repository = Depends(repository)):
+        if action == "undo":
+            return undo_item(ident, request, repo)
         if action not in {"keep", "skip", "note"}:
             raise HTTPException(404)
         note = form.get("note", "")
         if action == "note" and (not isinstance(note, str) or not 1 <= len(note.strip()) <= 200):
             raise HTTPException(422, "灵感备注须为 1–200 字")
         day = act(repo, ident, action, note.strip() if action == "note" else None)
+        if day is None:
+            raise HTTPException(404)
+        if request.headers.get("HX-Request") == "true":
+            return render_brief(request, repo, day, partial=True, last={"id": ident, "action": action})
+        return RedirectResponse(f"/?day={day}", status_code=303)
+
+    def undo_item(ident, request, repo):
+        day = undo(repo, ident)
         if day is None:
             raise HTTPException(404)
         if request.headers.get("HX-Request") == "true":
@@ -146,8 +179,13 @@ def create_app(config=None, *, fake=False):
     def knowledge(request: Request, hook: str = "", q: str = "", tag: str = "",
                   repo: Repository = Depends(repository)):
         cards = library(repo, hook=hook[:80], query=q[:200], tag=tag[:80])
+        counts = repo.db.execute(
+            """SELECT COALESCE(hook_type, '其他') AS hook, COUNT(*) AS n FROM kb_cards
+               WHERE deleted=0 GROUP BY 1 ORDER BY n DESC, hook"""
+        ).fetchall()
+        total = sum(row["n"] for row in counts)
         return page(request, "knowledge.html", active="kb", cards=cards, hooks=HOOKS,
-                    hook=hook, query=q, tag=tag)
+                    hook=hook, query=q, tag=tag, counts=counts, total=total)
 
     @app.get("/kb/{ident}")
     def knowledge_detail(ident: int, request: Request, repo: Repository = Depends(repository)):

@@ -67,7 +67,7 @@ def test_stats_page_reports_thresholds(setup):
     client, cfg = setup
     client.get("/")  # 记一次打开
     page = client.get("/stats")
-    assert page.status_code == 200 and "七天看板" in page.text and "1 / 7" in page.text
+    assert page.status_code == 200 and "七天试用" in page.text and "1<span>/7</span>" in page.text
 
 
 def test_relevance_weight_and_rerank(setup):
@@ -87,3 +87,30 @@ def test_relevance_weight_and_rerank(setup):
         rerank_by_relevance(repo, DAY.isoformat())
         order = [row["id"] for row in repo.items(DAY.isoformat())]
         assert order.index(last["id"]) < order.index(first["id"])  # 0.9×1.0 > 1.0×0.6
+
+
+def test_undo_restores_pending_and_removes_card(setup):
+    client, cfg = setup
+    home = client.get("/")
+    ident = re.search(r'data-id="(\d+)"', home.text).group(1)
+    kept = client.post(f"/items/{ident}/keep", data={"csrf": token(home)},
+                       headers={"Origin": ORIGIN, "HX-Request": "true"})
+    assert f'data-undo="{ident}"' in kept.text and "已入库" in kept.text
+    assert client.post(f"/items/{ident}/undo", data={"csrf": "bad"}, headers={"Origin": ORIGIN}).status_code == 403
+    undone = client.post(f"/items/{ident}/undo", data={"csrf": token(home)},
+                         headers={"Origin": ORIGIN, "HX-Request": "true"})
+    assert 'data-done="0"' in undone.text and "data-undo" not in undone.text
+    with closing(connect(cfg.db_path)) as db:
+        assert db.execute("SELECT COUNT(*) FROM kb_cards WHERE deleted=0").fetchone()[0] == 0
+        assert db.execute("SELECT status FROM brief_items WHERE id=?", (ident,)).fetchone()[0] == "pending"
+
+
+def test_no_percentages_over_100_and_no_estimated_multiplier(setup):
+    client, cfg = setup
+    with closing(connect(cfg.db_path)) as db, db:
+        db.execute("UPDATE videos SET collects = likes * 2")
+        db.execute("UPDATE brief_items SET score_detail = json_set(score_detail, '$.followers_unknown', json('true'))")
+    page = client.get("/").text
+    assert "比赞还多" in page
+    assert not re.search(r"赞的 (\d{3,})%", page)
+    assert "日均赞" in page and "赞 / 粉丝" not in page

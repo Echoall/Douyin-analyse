@@ -1,74 +1,107 @@
-<section id="brief" aria-labelledby="brief-title">
-  <header class="page-heading">
-    <div><p class="context">{{ day }} <span>北京</span></p><h1 id="brief-title">每日简报</h1></div>
-    {% if not is_today %}<a class="text-link" href="/">回到今天</a>{% endif %}
-  </header>
+<section id="brief" class="brief" data-total="{{ progress.total }}" data-done="{{ progress.completed }}">
+  {% if not is_today %}<p class="lede">这是 {{ day }} 的简报。<a href="/">回到今天 →</a></p>{% endif %}
   {% if run and run.status in ('failed', 'partial') %}
     <aside class="notice" role="status">
-      <div><strong>{{ '有部分卡片可用' if run.status == 'partial' else '生成失败' }}</strong>
-      <p>{% if run.error == 'AUTH_REQUIRED' %}抖音登录已失效。<a class="text-link" href="/auth">去重新扫码</a>{% else %}可到运行日志查看详情。{% endif %}</p></div>
-      {% if is_today %}
-        <form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button>重试</button></form>
+      {% if run.error == 'AUTH_REQUIRED' %}
+        <p><b>抖音登录已失效，</b>今天的简报没能生成。<a href="/auth">去重新扫码 →</a></p>
+      {% else %}
+        <p><b>{{ '有几条没拆解完，' if run.status == 'partial' else '今天的生成出错了，' }}</b>系统会每 15 分钟自动重试。</p>
+        {% if is_today %}<form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linklike">现在重试</button></form>{% endif %}
       {% endif %}
     </aside>
   {% endif %}
   {% if items %}
-    <section class="progress-panel" aria-label="处理进度">
-      <div><strong>{{ '今日完成' if progress.completed == progress.total and is_today else '处理进度' }}</strong><span>{{ progress.completed }} / {{ progress.total }} 张</span></div>
-      <progress max="{{ progress.total }}" value="{{ progress.completed }}">{{ progress.completed }} / {{ progress.total }}</progress>
-      {% if progress.seconds is not none %}<p>用时 {{ progress.seconds // 60 }} 分 {{ progress.seconds % 60 }} 秒 · {{ progress.kept }} 张入库 · {{ progress.ideas }} 条灵感</p>{% endif %}
-    </section>
-    <div class="cards">
-      {% for item in items %}
-        <article class="card" aria-labelledby="video-{{ item.id }}">
-          <header>
-            <div class="card-meta"><span>{{ '来自收藏' if item.source == 'favorite' else item.source.split(':', 1)[1] }}</span>
-              {% if item.status != 'pending' %}<span class="action-status">{{ '已入库' if item.status == 'kept' else '已跳过' }}</span>{% endif %}
-            </div>
-            <h2 id="video-{{ item.id }}">{{ item.card.headline if item.card else item.title }}</h2>
-            {% if item.card %}<ul class="observations">{% for reason in item.card.why_viral %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
-            {% if item.card_status in ('title_only', 'failed', 'over_budget') %}
-              <p class="subtle">{{ {'title_only': '没有取到视频文本，以下分析仅基于标题。', 'failed': '这条的 AI 拆解失败了，系统会在 15 分钟内自动重试；现在也可以按标题和数据直接判断。', 'over_budget': '今天的模型预算已用完，这条不再拆解；可以按标题和数据直接判断。'}[item.card_status] }}</p>
+    {% set from_fav = items | selectattr('source', 'equalto', 'favorite') | list | length %}
+    <p class="lede">{% if is_today %}今天{% else %}这天{% endif %}从{% if from_fav %}你的收藏和{% endif %}关键词里挑出 {{ items | length }} 条。先看「你可以借」，值得留就入库，有想法就记一句。</p>
+    {% for item in items %}
+      {% set c = item.card %}
+      {% set head = c.headline if c else item.title %}
+      <article class="item{% if item.status != 'pending' %} acted {{ item.status }}{% endif %}" data-id="{{ item.id }}" id="item-{{ item.id }}" aria-labelledby="h-{{ item.id }}">
+        {% if item.status != 'pending' %}
+          <div class="fold"><span class="mark">{{ '入库' if item.status == 'kept' else '跳过' }}</span><span class="ft">{{ head }}</span><button class="reopen" type="button" aria-label="展开这一条">展开</button></div>
+        {% endif %}
+        <div class="body">
+          <p class="kicker">
+            <span class="no">{{ '%02d' | format(loop.index) }}</span>
+            <span class="src">{{ '★ 收藏' if item.source == 'favorite' else '# ' ~ item.source.split(':', 1)[1] }}</span>
+            {% if item.author_name %}<span>{{ item.author_name }}</span>{% endif %}
+            {% if item.age_days is not none %}<span>{{ item.age_days | ago }}</span>{% endif %}
+            {% if c %}<em class="hook">{{ c.hook_type }}</em>{% endif %}
+          </p>
+          <h2 id="h-{{ item.id }}">{{ head }}</h2>
+          <div class="evidence" aria-label="互动数据">
+            {% if item.collects is not none %}
+              <span class="ev hero"><small>收藏 · {{ '比赞还多' if item.save_ratio is not none and item.save_ratio >= 1 else '赞的 ' ~ ((item.save_ratio or 0) * 100) | round | int ~ '%' }}</small><b>{{ item.collects | wan }}</b>
+                <i class="minibar"><i style="width:{{ ((item.save_ratio or 0) / save_max * 100) | round | int if save_max else 0 }}%"></i></i></span>
+              <span class="ev"><small>点赞</small><b>{{ item.likes | wan }}</b></span>
+            {% else %}
+              <span class="ev hero"><small>点赞</small><b>{{ item.likes | wan }}</b></span>
             {% endif %}
-          </header>
-          <dl class="stats">
-            <div><dt>点赞</dt><dd>{{ item.likes }}</dd></div><div><dt>评论</dt><dd>{{ item.comments }}</dd></div>
-            <div><dt>收藏</dt><dd>{{ item.collects if item.collects is not none else '—' }}</dd></div><div><dt>分享</dt><dd>{{ item.shares }}</dd></div>
-          </dl>
-          {% if item.card and item.card.risk %}<p class="risk">风险提示 · {{ item.card.risk | join('、') }}</p>{% endif %}
-          <details>
-            <summary>作品与结构</summary>
-            {% if item.link %}<a class="text-link" href="{{ item.link }}" rel="noopener noreferrer" target="_blank">{{ item.title }}</a>{% else %}<p>{{ item.title }}</p>{% endif %}
-            {% if item.author_name %}<p class="subtle">{{ item.author_name }}{% if item.author_followers is not none %} · {{ item.author_followers }} 粉丝{% endif %}</p>{% endif %}
-            {% if item.card %}
-              <dl class="structure">
-                <dt>钩子</dt><dd>{{ item.card.hook_type }}</dd>
-                <dt>选题角度</dt><dd>{{ item.card.angle }}</dd>
-                <dt>受众痛点</dt><dd>{{ item.card.pain_point }}</dd>
-                <dt>节奏</dt><dd><ol>{% for beat in item.card.beats %}<li>{{ beat }}</li>{% endfor %}</ol></dd>
-                <dt>可借鉴</dt><dd><ul>{% for takeaway in item.card.takeaways %}<li>{{ takeaway }}</li>{% endfor %}</ul></dd>
-              </dl>
+            {% if item.followers_known and item.viral_ratio %}
+              <span class="ev"><small>赞 / 粉丝</small><b>{{ '%.1f' | format(item.viral_ratio) }}×</b></span>
+            {% else %}
+              <span class="ev"><small>日均赞</small><b>{{ item.daily_likes | wan }}</b></span>
             {% endif %}
+          </div>
+          {% if c %}
+            <h3>为什么起量</h3>
+            <ol class="why">{% for reason in c.why_viral %}<li>{{ reason }}</li>{% endfor %}</ol>
+            <div class="take"><h3>你可以借</h3>{% for take in c.takeaways %}<p>{{ take }}</p>{% endfor %}</div>
+            {% if item.card_status == 'title_only' %}<p class="aside">没有取到视频文本，以上分析仅基于标题。</p>{% endif %}
+          {% else %}
+            <p class="aside">{{ {'failed': '这条的 AI 拆解失败了，系统会在 15 分钟内自动重试；现在也可以按标题和数据直接判断。', 'over_budget': '今天的模型预算已用完，这条不再拆解；可以按标题和数据直接判断。'}.get(item.card_status, '暂时没有拆解结果。') }}</p>
+          {% endif %}
+          <details class="structure">
+            <summary>结构、痛点与原作品</summary>
+            {% if c and c.beats_display %}
+              <ol class="timeline">{% for beat in c.beats_display %}<li><b>{{ ['开头', '中段', '结尾'][loop.index0] if loop.index0 < 3 else '' }}</b><span>{{ beat }}</span></li>{% endfor %}</ol>
+            {% endif %}
+            <dl class="facts">
+              {% if c %}<dt>选题角度</dt><dd>{{ c.angle }}</dd><dt>受众痛点</dt><dd>{{ c.pain_point }}</dd>{% endif %}
+              <dt>原标题</dt><dd>{{ item.title }}</dd>
+              <dt>数据</dt><dd class="num">点赞 {{ item.likes | wan }} · 收藏 {{ item.collects | wan }} · 评论 {{ item.comments | wan }} · 分享 {{ item.shares | wan }}{% if item.author_followers %} · 作者粉丝 {{ item.author_followers | wan }}{% endif %}</dd>
+            </dl>
+            {% if item.link %}<p><a href="{{ item.link }}" rel="noopener noreferrer" target="_blank">在抖音打开原作品 →</a></p>{% endif %}
           </details>
-          <footer class="card-actions">
-            {% for action, label in [('keep', '入库'), ('skip', '跳过')] %}
-              <form method="post" action="/items/{{ item.id }}/{{ action }}" hx-post="/items/{{ item.id }}/{{ action }}" hx-target="#brief" hx-swap="outerHTML">
-                <input type="hidden" name="csrf" value="{{ csrf }}"><button class="{{ 'primary' if action == 'keep' else '' }}" type="submit">{{ label }}</button>
-              </form>
-            {% endfor %}
-            <details class="idea"><summary>灵感{% if item.note %} · 已写{% endif %}</summary>
-              <form method="post" action="/items/{{ item.id }}/note" hx-post="/items/{{ item.id }}/note" hx-target="#brief" hx-swap="outerHTML">
-                <label for="note-{{ item.id }}">记下一句可复用的想法</label><textarea id="note-{{ item.id }}" name="note" maxlength="200" required>{{ item.note or '' }}</textarea>
-                <input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">保存并入库</button>
-              </form>
-            </details>
-          </footer>
-        </article>
-      {% endfor %}
-    </div>
+          {% if c and c.risk %}<p class="risk">留意 · {{ c.risk | join('、') }}</p>{% endif %}
+          {% if item.note %}<p class="note-line">你的灵感 · {{ item.note }}</p>{% endif %}
+          <div class="item-actions">
+            <div class="quick">
+              {% for action, label in [('skip', '跳过'), ('keep', '入库')] %}
+                <form method="post" action="/items/{{ item.id }}/{{ action }}" hx-post="/items/{{ item.id }}/{{ action }}" hx-target="#brief" hx-swap="outerHTML" data-act="{{ action }}">
+                  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn{{ ' primary' if action == 'keep' else '' }}" type="submit">{{ label }}</button>
+                </form>
+              {% endfor %}
+            </div>
+            <form class="note-form" method="post" action="/items/{{ item.id }}/note" hx-post="/items/{{ item.id }}/note" hx-target="#brief" hx-swap="outerHTML" data-act="note">
+              <label for="note-{{ item.id }}">记一句：这条给你什么灵感？（保存后自动入库）</label>
+              <textarea id="note-{{ item.id }}" name="note" maxlength="200" rows="2" required>{{ item.note or '' }}</textarea>
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <div class="row"><button class="linklike sheet-cancel" type="button">取消</button><button class="linklike strong" type="submit">入库并记下</button></div>
+            </form>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+    {% if progress.total and progress.completed == progress.total %}
+      <section class="done" aria-live="polite">
+        <strong>{{ '今天的看完了。' if is_today else '这天的看完了。' }}</strong>
+        <p>{% if progress.seconds is not none %}用时 {{ progress.seconds // 60 }} 分 {{ progress.seconds % 60 }} 秒 · {% endif %}入库 {{ progress.kept }} 条 · 灵感 {{ progress.ideas }} 条</p>
+        <a href="/kb">去结构库翻翻 →</a>
+      </section>
+    {% endif %}
+    {% if last %}
+      <div class="toast" role="status">
+        <span>{{ {'keep': '已入库', 'skip': '已跳过', 'note': '已入库并记下灵感'}[last.action] }}</span>
+        <form method="post" action="/items/{{ last.id }}/undo" hx-post="/items/{{ last.id }}/undo" hx-target="#brief" hx-swap="outerHTML" data-undo="{{ last.id }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit">撤销</button>
+        </form>
+      </div>
+    {% endif %}
   {% elif not run or run.status not in ('failed', 'partial') %}
-    <div class="empty"><h2>{{ '暂时没有新样本' if run and run.status == 'ok' else '简报还未生成' }}</h2>
-      <p>{{ '下一轮会继续检查新收藏和关键词。' if run and run.status == 'ok' else '生成结果会出现在这里。' }}</p><a class="text-link" href="/runs">查看运行</a>
-    </div>
+    <section class="empty">
+      <strong>{{ '今天没有新样本。' if run and run.status == 'ok' else '简报还没生成。' }}</strong>
+      <p>{{ '下一轮会继续看你的新收藏和关键词。' if run and run.status == 'ok' else '每天北京时间凌晨生成，生成后会出现在这里。' }}</p>
+    </section>
   {% endif %}
 </section>

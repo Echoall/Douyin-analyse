@@ -8,13 +8,52 @@ def card_data(value, default):
     return json.loads(value) if value else default
 
 
+BEAT_PREFIXES = ("开头：", "中段：", "结尾：", "开头:", "中段:", "结尾:")
+
+
+def strip_beat(beat):
+    for prefix in BEAT_PREFIXES:
+        if beat.startswith(prefix):
+            return beat[len(prefix):]
+    return beat
+
+
 def decode_item(row):
     data = dict(row)
     data["card"] = card_data(data.get("card"), None)
     raw = card_data(data.get("raw_json"), {})
-    link = raw.get("link", "")
-    data["link"] = link if link.startswith("https://") else ""
+    link = raw.get("link", "") or raw.get("share_url", "")
+    data["link"] = link if isinstance(link, str) and link.startswith("https://") else ""
+    # 展示用派生字段（设计规范 §2）：收藏是学习类内容的主信号；拿不到粉丝数时不显示倍数
+    likes = data.get("likes") or 0
+    collects = data.get("collects")
+    data["save_ratio"] = (collects or 0) / likes if likes and collects is not None else None
+    detail = card_data(data.get("score_detail"), {})
+    data["viral_ratio"] = detail.get("viral_ratio")
+    data["followers_known"] = bool(data.get("author_followers")) and not detail.get("followers_unknown", True)
+    age = detail.get("age_days")
+    if age is None and data.get("publish_ts"):
+        age = max(0.0, (time.time() - data["publish_ts"]) / 86400)
+    data["age_days"] = age
+    data["daily_likes"] = round(likes / max(age or 1, 1)) if likes else 0
+    if data["card"]:
+        data["card"]["beats_display"] = [strip_beat(b) for b in data["card"].get("beats", [])]
     return data
+
+
+def undo(repo, ident):
+    """撤销一次入库 / 跳过 / 灵感：条目回到待处理，撤回因此产生的知识库卡片。"""
+    db = repo.db
+    with db:
+        row = db.execute("SELECT * FROM brief_items WHERE id=?", (ident,)).fetchone()
+        if row is None:
+            return None
+        if row["status"] == "pending":
+            return row["run_date"]
+        db.execute("UPDATE brief_items SET status='pending', note=NULL, acted_ts=NULL WHERE id=?", (ident,))
+        db.execute("UPDATE kb_cards SET deleted=1 WHERE video_id=? AND brief_item_id=?", (row["video_id"], ident))
+        metrics.record(db, "undo", row["run_date"], item_id=ident)
+    return row["run_date"]
 
 
 def act(repo, ident, action, note=None):
@@ -76,7 +115,8 @@ def library(repo, *, hook="", query="", tag="", ident=None):
         clauses.append("EXISTS(SELECT 1 FROM json_each(k.tags) WHERE value=?)")
         parameters.append(tag)
     records = repo.db.execute(
-        """SELECT k.*, v.title, v.text, v.raw_json, v.author_name, b.card, b.card_status
+        """SELECT k.*, v.title, v.text, v.raw_json, v.author_name, v.likes, v.collects, v.comments,
+           v.shares, v.publish_ts, b.card, b.card_status, b.score_detail
            FROM kb_cards k JOIN videos v ON v.id=k.video_id
            LEFT JOIN brief_items b ON b.id=k.brief_item_id
            WHERE """ + " AND ".join(clauses) + " ORDER BY k.created_ts DESC, k.id DESC",
