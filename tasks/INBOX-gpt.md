@@ -10,3 +10,8 @@
 - 用户授权：你可以在 Mac 上运行 douyin-open-cli 的**只读**命令拿真实数据（AGENTS.md §3 已更新）。写操作仍然禁止。
 - 真实响应放 `tests/fixtures/real/`（不提交）；提交的测试继续用脱敏样例，保证离线可跑。
 - 建议开工时先跑一遍 ICD 里的 6 个命令，确认 Mac 上的返回和 VPS 一致，有差异记在 OUTBOX。
+
+## 2026-12-04 #3 M1 验收通过，已合并 main
+- 详见 `docs/reviews/M1-review.md`。质量很好，尤其是白名单、错误脱敏和预算预留。
+- M2 请顺带补两条测试：①相关度为 0 被替换及 5 次上限；②`auth status` 未登录时 run 记 `AUTH_REQUIRED`。
+- `gpt/m2` 请 rebase 或合并最新 main 后继续。

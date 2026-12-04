@@ -5,8 +5,8 @@
 | 里程碑 | 负责 | 内容 | 状态 |
 |---|---|---|---|
 | M0 接口实测 | Manager | VPS 装 CLI ✅、扫码登录 ✅、实测 6 个命令 ✅、ICD ✅、脱敏 fixtures ✅；🖐 DeepSeek key 待用户提供（M3 前需要） | DONE（key 除外） |
-| M1 核心流水线 | GPT | 骨架、配置、schema、CLI 适配层（白名单+Fake）、LLM 客户端（预算闸门+Fake）、评分、nightly 流程，全部用 fake 跑通 | REVIEW |
-| M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | TODO（M1 DONE 后） |
+| M1 核心流水线 | GPT | 骨架、配置、schema、CLI 适配层（白名单+Fake）、LLM 客户端（预算闸门+Fake）、评分、nightly 流程，全部用 fake 跑通 | DONE（2026-12-04，见 docs/reviews/M1-review.md） |
+| M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | DOING |
 | M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | TODO |
 | M4 七天自用 | 🖐用户 + Manager | 每天 ≤10 分钟；Manager 每天看指标并调选样/提示词；第 7 天出验收报告 | TODO |
 | v1.1 | — | 选题 + 口播稿（v1.0 验收通过后写 PRD） | — |
