@@ -93,3 +93,28 @@ def test_session_expiry_and_password_rotation():
     old = s.issue().split(".")
     forged = f"{issued}.{old[1]}." + __import__("hmac").new(s.key, f"{issued}.{old[1]}".encode(), "sha256").hexdigest()
     assert not s.valid(forged)
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_secure_session_cookie_follows_trusted_forwarded_proto(tmp_path, scheme):
+    from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+    config = replace(Config(), db_path=tmp_path / "proxy.db",
+                     web_password_hash=security.hash_password(PASSWORD),
+                     allowed_hosts=("testserver",))
+    app = ProxyHeadersMiddleware(create_app(config, fake=True), trusted_hosts="127.0.0.1")
+    with TestClient(app, client=("127.0.0.1", 5000)) as browser:
+        forwarded = {"X-Forwarded-Proto": scheme}
+        csrf = token(browser.get("/login", headers=forwarded))
+        # The ASGI transport is HTTP in both cases. Reproduce the cookies
+        # the browser would send to the external scheme through the tunnel.
+        response = browser.post(
+            "/login",
+            data={"csrf": csrf, "password": PASSWORD},
+            headers={**forwarded, "Origin": f"{scheme}://testserver", "Cookie": f"dya_csrf={csrf}"},
+            follow_redirects=False,
+        )
+    assert response.status_code == 303
+    session = next(header for header in response.headers.get_list("set-cookie")
+                   if header.startswith(f"{security.SESSION_COOKIE}="))
+    assert ("; Secure" in session) == (scheme == "https")
