@@ -1,25 +1,27 @@
 {% extends "base.html" %}
-{% block title %}设置 · 对标雷达<p class="subtle" style="margin-top:16px"><a class="text-link" href="/auth">抖音登录状态 / 重新扫码</a></p>
-{% endblock %}
+{% block title %}设置 · 晨报{% endblock %}
 {% block body %}
-<header class="page-heading"><h1>设置</h1></header>
-<div class="settings-grid">
-  <form class="panel form-stack" method="post" action="/settings">
+<section class="plain">
+  <form method="post" action="/settings" class="settings">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>对标关键词<textarea name="keywords" rows="5" maxlength="500" aria-describedby="keyword-help">{{ keywords }}</textarea></label>
-    <p class="subtle" id="keyword-help">每行一项，最多 5 项。留空时只看新收藏。</p>
-    <div class="form-grid">
+    <h3>赛道关键词</h3>
+    <textarea name="keywords" rows="5" maxlength="500" aria-describedby="kw-help" aria-label="赛道关键词">{{ keywords }}</textarea>
+    <p class="aside" id="kw-help">每行一个，最多 5 个。每晚按这些词搜近 7 天点赞最高的作品，补在你的新收藏后面。</p>
+    <div class="fields">
       <label>生成时间（北京）<input type="time" name="run_time" value="{{ run_time }}" required></label>
-      <label>每日卡片上限<input type="number" name="daily_limit" value="{{ daily_limit }}" min="1" max="10" required></label>
-      <label>模型日预算（元）<input type="number" name="budget" value="{{ budget }}" min="0" max="100" step="0.001" required></label>
+      <label>每天最多<input type="number" name="daily_limit" value="{{ daily_limit }}" min="1" max="10" required></label>
+      <label>模型日预算 ¥<input type="number" name="budget" value="{{ budget }}" min="0" max="100" step="0.001" required></label>
     </div>
-    <button class="primary">保存设置</button>
+    <button class="btn primary">保存</button>
   </form>
-  <section class="panel">
-    <h2>偏好的结构</h2>
-    {% if preferred %}<ol class="preferred">{% for hook, yes, no in preferred %}<li>{{ hook }} <span>{{ yes }} 入库 · {{ no }} 跳过</span></li>{% endfor %}</ol>
-    {% else %}<p class="subtle">入库和跳过的记录会在这里汇总。</p>{% endif %}
-  </section>
-</div>
-<p class="subtle" style="margin-top:16px"><a class="text-link" href="/auth">抖音登录状态 / 重新扫码</a></p>
+  <h3>你偏好的结构</h3>
+  {% if preferred %}
+    <ol class="why">{% for hook, yes, no in preferred %}<li>{{ hook }} <span class="aside">入库 {{ yes }} · 跳过 {{ no }}</span></li>{% endfor %}</ol>
+  {% else %}<p class="aside">入库和跳过多了以后，这里会显示你最常留下的开头类型，第二天选样时会据此加权。</p>{% endif %}
+  <h3>其他</h3>
+  <ul class="links">
+    <li><a href="/auth">抖音登录状态 / 重新扫码 →</a></li>
+    <li><a href="/runs">每晚运行记录 →</a></li>
+  </ul>
+</section>
 {% endblock %}

@@ -1,26 +1,27 @@
 {% extends "base.html" %}
-{% block title %}抖音登录 · 对标雷达{% endblock %}
+{% block title %}抖音登录 · 晨报{% endblock %}
 {% block body %}
-<header class="page-heading"><h1>抖音登录</h1></header>
-<section class="panel">
-  {% if status.logged_in and status.credential_status == 'valid' and not pending %}
-    <p><strong>登录有效。</strong>平时不用管它，令牌会自动续期。</p>
-    {% if status.expires_at %}<p class="subtle">当前令牌到期：{{ status.expires_at[:19] | replace('T', ' ') }}（到期前会自动续）</p>{% endif %}
-  {% elif not pending %}
-    <p><strong>需要重新扫码。</strong>{% if error %}<span class="subtle">（{{ error }}）</span>{% endif %}</p>
-  {% endif %}
+<section class="plain">
+  <p class="back"><a href="/settings">← 设置</a></p>
+  <h1 class="headline">抖音登录</h1>
   {% if outcome %}
-    <p role="status">{{ '登录成功，今晚的简报会照常生成。' if outcome == 'success' else ('还在等待扫码确认，请扫码后再点一次。' if outcome == 'pending' else '没有完成登录：' ~ outcome) }}</p>
+    <p class="lede" role="status">{{ '登录成功，今晚的简报会照常生成。' if outcome == 'success' else ('还在等你在抖音里确认，确认后再点一次「我已确认」。' if outcome == 'pending' else '没有完成登录（' ~ outcome ~ '）。可以重新生成二维码。') }}</p>
   {% endif %}
   {% if pending %}
-    <p>用抖音「扫一扫」扫描二维码，或在手机上直接点「在抖音中打开」。确认授权后，点下面的「我已确认」。</p>
-    {% if qr %}<p><img src="{{ qr }}" width="220" height="220" alt="抖音登录二维码" style="background:#fff;padding:10px"></p>{% endif %}
-    {% if link %}<p><a class="text-link" href="{{ link }}" rel="noopener noreferrer">在抖音中打开</a></p>{% endif %}
-    {% if expires %}<p class="subtle">二维码有效至 {{ expires }}（服务器时间）</p>{% endif %}
-    <form method="post" action="/auth/complete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primary">我已确认</button></form>
+    <p class="lede">用抖音「扫一扫」扫下面的码；如果正在用手机看这页，直接点「在抖音中打开」。授权后回到这里点「我已确认」。</p>
+    {% if qr %}<p class="qr"><img src="{{ qr }}" width="220" height="220" alt="抖音登录二维码"></p>{% endif %}
+    {% if link %}<p><a href="{{ link }}" rel="noopener noreferrer">在抖音中打开 →</a></p>{% endif %}
+    {% if expires %}<p class="aside">二维码有效至 {{ expires }}（服务器时间）。</p>{% endif %}
+    <form method="post" action="/auth/complete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary">我已确认</button></form>
   {% else %}
-    <form method="post" action="/auth/begin"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ '重新扫码登录' if status.logged_in else '生成登录二维码' }}</button></form>
+    {% if status.logged_in and status.credential_status == 'valid' %}
+      <p class="lede"><b>登录有效。</b>平时不用管它，令牌会在到期前自动续。</p>
+      {% if status.expires_at %}<p class="aside">当前令牌到期：{{ status.expires_at[:19] | replace('T', ' ') }}（服务器时间）</p>{% endif %}
+    {% else %}
+      <p class="lede"><b>需要重新扫码。</b>{% if error %}<span class="aside">（{{ error }}）</span>{% endif %}</p>
+    {% endif %}
+    <form method="post" action="/auth/begin"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn{{ '' if status.logged_in else ' primary' }}">{{ '重新扫码登录' if status.logged_in else '生成登录二维码' }}</button></form>
   {% endif %}
-  <p class="subtle">使用前请了解 <a class="text-link" href="https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/microapp/86028a46-aa98-44d8-96eb-7b6add11cbe9.html" rel="noopener noreferrer">抖音 CLI 使用说明</a>。本工具只读取数据，从不发布或评论。</p>
+  <p class="aside" style="margin-top:28px">使用前请了解 <a href="https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/microapp/86028a46-aa98-44d8-96eb-7b6add11cbe9.html" rel="noopener noreferrer">抖音 CLI 使用说明</a>。本工具只读取数据，从不发布或评论。</p>
 </section>
 {% endblock %}

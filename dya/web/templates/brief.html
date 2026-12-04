@@ -1,3 +1,14 @@
 {% extends "base.html" %}
-{% block title %}每日简报 · 对标雷达{% endblock %}
-{% block body %}{% include "brief_panel.html" %}{% endblock %}
+{% block title %}晨报 · {{ day }}{% endblock %}
+{% block count %}{% if items %}<span class="count" id="count"><b>{{ progress.completed }}</b> / {{ progress.total }}</span>{% endif %}{% endblock %}
+{% block progress %}<div class="prog" id="prog" aria-hidden="true"><i style="width:{{ (progress.completed / progress.total * 100) if progress.total else 0 }}%"></i></div>{% endblock %}
+{% block body %}
+{% include "brief_panel.html" %}
+{% if items %}
+<div class="dock" role="toolbar" aria-label="处理当前这条">
+  <button class="d-skip" type="button" title="跳过（S）">跳过</button>
+  <button class="d-idea" type="button" title="记灵感（N）">记灵感</button>
+  <button class="d-keep" type="button" title="入库（A）">入库</button>
+</div>
+{% endif %}
+{% endblock %}

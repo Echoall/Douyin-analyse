@@ -1,26 +1,32 @@
 {% extends "base.html" %}
-{% block title %}卡片详情 · 对标雷达{% endblock %}
+{% block title %}{{ item.card.headline if item.card else item.title }} · 结构库{% endblock %}
 {% block body %}
-<a class="text-link" href="/kb">← 知识库</a>
-<header class="page-heading"><h1>{{ item.card.headline if item.card else item.title }}</h1></header>
-<section class="panel detail">
-  {% if item.hook_type %}<p class="context">{{ item.hook_type }}</p>{% endif %}
-  {% if item.angle %}<h2>选题角度</h2><p>{{ item.angle }}</p>{% endif %}
-  {% if item.pain_point %}<h2>受众痛点</h2><p>{{ item.pain_point }}</p>{% endif %}
-  {% if item.beats %}<h2>结构节奏</h2><ol>{% for beat in item.beats %}<li>{{ beat }}</li>{% endfor %}</ol>{% endif %}
-  {% if item.takeaways %}<h2>可借鉴之处</h2><ul>{% for take in item.takeaways %}<li>{{ take }}</li>{% endfor %}</ul>{% endif %}
-  {% if item.note %}<h2>我的灵感</h2><p class="quote">{{ item.note }}</p>{% endif %}
-  <details><summary>原文 · 仅备查</summary><p class="transcript">{{ item.text or '暂无作品原文' }}</p></details>
-  {% if item.link %}<a class="text-link" href="{{ item.link }}" rel="noopener noreferrer" target="_blank">打开抖音原作品</a>{% endif %}
-</section>
-<section class="panel">
-  <form class="form-stack" method="post" action="/kb/{{ item.id }}/tags">
+{% set c = item.card %}
+<article class="reading">
+  <p class="back"><a href="/kb">← 结构库</a></p>
+  <p class="kicker">{% if item.hook_type %}<em class="hook">{{ item.hook_type }}</em>{% endif %}{% if item.author_name %}<span>{{ item.author_name }}</span>{% endif %}<span>{{ item.created_ts | md }} 入库</span></p>
+  <h1 class="headline">{{ c.headline if c else item.title }}</h1>
+  {% if c and c.why_viral %}<h3>为什么起量</h3><ol class="why">{% for reason in c.why_viral %}<li>{{ reason }}</li>{% endfor %}</ol>{% endif %}
+  {% if item.takeaways %}<div class="take"><h3>你可以借</h3>{% for take in item.takeaways %}<p>{{ take }}</p>{% endfor %}</div>{% endif %}
+  {% if item.note %}<div class="take mine"><h3>你的灵感</h3><p>{{ item.note }}</p></div>{% endif %}
+  {% if c and c.beats_display %}<h3>结构节奏</h3><ol class="timeline">{% for beat in c.beats_display %}<li><b>{{ ['开头', '中段', '结尾'][loop.index0] if loop.index0 < 3 else '' }}</b><span>{{ beat }}</span></li>{% endfor %}</ol>{% endif %}
+  <dl class="facts">
+    {% if item.angle %}<dt>选题角度</dt><dd>{{ item.angle }}</dd>{% endif %}
+    {% if item.pain_point %}<dt>受众痛点</dt><dd>{{ item.pain_point }}</dd>{% endif %}
+    <dt>原标题</dt><dd>{{ item.title }}</dd>
+    {% if item.likes is not none %}<dt>数据</dt><dd class="num">点赞 {{ item.likes | wan }} · 收藏 {{ item.collects | wan }} · 评论 {{ item.comments | wan }} · 分享 {{ item.shares | wan }}</dd>{% endif %}
+  </dl>
+  {% if c and c.risk %}<p class="risk">留意 · {{ c.risk | join('、') }}</p>{% endif %}
+  {% if item.link %}<p><a href="{{ item.link }}" rel="noopener noreferrer" target="_blank">在抖音打开原作品 →</a></p>{% endif %}
+  <details class="structure transcript"><summary>原文（仅备查，不用于写稿）</summary><p>{{ item.text or '没有取到原文。' }}</p></details>
+  <form class="line-form" method="post" action="/kb/{{ item.id }}/tags">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>标签（逗号分隔）<input name="tags" value="{{ item.tags | join('，') }}" maxlength="250"></label>
-    <button class="primary">保存标签</button>
+    <label for="tags">标签</label>
+    <input id="tags" name="tags" value="{{ item.tags | join('，') }}" maxlength="250" placeholder="用逗号分隔，例如：开头好、可模仿">
+    <button class="linklike strong">保存</button>
   </form>
-  <form class="delete-form" method="post" action="/kb/{{ item.id }}/delete">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">从知识库移除</button>
+  <form method="post" action="/kb/{{ item.id }}/delete" class="danger-zone">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="linklike">从结构库移除</button>
   </form>
-</section>
+</article>
 {% endblock %}

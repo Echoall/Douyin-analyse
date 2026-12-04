@@ -2,27 +2,33 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f4ef">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F3EC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16150F" media="(prefers-color-scheme: dark)">
   <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'>
-  <title>{% block title %}对标雷达{% endblock %}</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <title>{% block title %}晨报{% endblock %}</title>
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('dya-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="/static/app.css?v=36">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js?v=36" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">对标雷达</a>
-      <nav aria-label="主导航">
-        {% for key, url, label in [('brief', '/', '简报'), ('kb', '/kb', '知识库'), ('settings', '/settings', '设置'), ('stats', '/stats', '看板'), ('runs', '/runs', '运行')] %}
-          <a href="{{ url }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
-        {% endfor %}
-      </nav>
-    </div>
+  <header class="mast">
+    <a class="title" href="/">晨报</a>
+    <div class="date">{{ masthead }}<button class="theme" type="button" hidden>夜读</button></div>
   </header>
+  <div class="bar">
+    <nav class="views" aria-label="主导航">
+      {% for key, url, label in [('brief', '/', '今日'), ('kb', '/kb', '结构库'), ('stats', '/stats', '看板'), ('settings', '/settings', '设置')] %}
+        <a href="{{ url }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      {% block count %}{% endblock %}
+    </nav>
+    {% block progress %}<div class="prog" aria-hidden="true"></div>{% endblock %}
+  </div>
   <main class="page">{% block body %}{% endblock %}</main>
 </body>
 </html>

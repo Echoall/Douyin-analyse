@@ -1,20 +1,24 @@
 {% extends "base.html" %}
-{% block title %}运行日志 · 对标雷达{% endblock %}
+{% block title %}运行记录 · 晨报{% endblock %}
 {% block body %}
-<header class="page-heading"><h1>运行日志</h1></header>
-<div class="cards">
-{% for run in runs %}
-  <article class="card">
-    <header><div class="card-meta"><a href="/?day={{ run.run_date }}">{{ run.run_date }}</a><span class="action-status">{{ {'ok':'成功','partial':'部分完成','running':'运行中','failed':'失败'}.get(run.status, run.status) }}</span></div></header>
-    <dl class="stats"><div><dt>候选</dt><dd>{{ run.n_candidates }}</dd></div><div><dt>选入</dt><dd>{{ run.n_selected }}</dd></div><div><dt>模型费用</dt><dd>¥{{ '%.4f' | format(run.cost_cny) }}</dd></div></dl>
-    {% if run.error %}<p class="risk">{{ '抖音登录失效，需重新扫码' if run.error == 'AUTH_REQUIRED' else run.error }}</p>{% endif %}
-    {% if run.log %}<details><summary>运行详情</summary><pre>{{ run.log }}</pre></details>{% endif %}
-    {% if run.run_date == day and run.status in ('failed', 'partial', 'running') %}
-      <form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button>重试</button></form>
-    {% endif %}
-  </article>
-{% else %}
-  <div class="empty"><h2>暂无运行记录</h2></div>
-{% endfor %}
-</div>
+<section class="plain">
+  <p class="back"><a href="/settings">← 设置</a></p>
+  <h1 class="headline">每晚运行记录</h1>
+  <ul class="runs">
+  {% for run in runs %}
+    <li>
+      <p><a href="/?day={{ run.run_date }}">{{ run.run_date }}</a>
+        <span class="status s-{{ run.status }}">{{ {'ok':'成功','partial':'部分完成','running':'运行中','failed':'失败'}.get(run.status, run.status) }}</span></p>
+      <p class="num aside">候选 {{ run.n_candidates }} · 入选 {{ run.n_selected }} · 模型 ¥{{ '%.4f' | format(run.cost_cny or 0) }}</p>
+      {% if run.error %}<p class="risk">{% if run.error == 'AUTH_REQUIRED' %}抖音登录失效，<a href="/auth">去重新扫码</a>{% else %}{{ run.error }}{% endif %}</p>{% endif %}
+      {% if run.log %}<details class="structure"><summary>运行详情</summary><pre>{{ run.log }}</pre></details>{% endif %}
+      {% if run.run_date == day and run.status in ('failed', 'partial', 'running') %}
+        <form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linklike strong">现在重试</button></form>
+      {% endif %}
+    </li>
+  {% else %}
+    <li><p class="aside">还没有运行记录。</p></li>
+  {% endfor %}
+  </ul>
+</section>
 {% endblock %}
