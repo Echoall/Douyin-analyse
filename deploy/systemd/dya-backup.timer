@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Douyin research database backup
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Asia/Shanghai
+Persistent=true
+Unit=dya-backup.service
+
+[Install]
+WantedBy=timers.target

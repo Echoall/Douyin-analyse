@@ -3,7 +3,7 @@ import fcntl
 import json
 from contextlib import closing, contextmanager
 from dataclasses import asdict
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
 from dya.cli.adapter import CliError, RealCli
@@ -196,6 +196,18 @@ def summarize(row):
     }
 
 
+def scheduled_skip(repo, now, requested_day, default_time):
+    if requested_day != now.date():
+        return "NOT_TODAY"
+    due = time.fromisoformat(repo.get("settings.run_time", default_time))
+    if now.time() < due:
+        return "NOT_DUE"
+    existing = repo.run(requested_day.isoformat())
+    if existing and existing["status"] == "ok":
+        return "ALREADY_OK"
+    return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="生成抖音对标简报")
     parser.add_argument("--date", type=date.fromisoformat, default=datetime.now(BEIJING).date())
@@ -203,6 +215,7 @@ def main(argv=None):
     parser.add_argument("--db", type=Path)
     parser.add_argument("--fake", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--scheduled", action="store_true")
     args = parser.parse_args(argv)
     config = load_config(args.config)
     db_path = args.db or (config.db_path.with_name("dya-fake.db") if args.fake else config.db_path)
@@ -210,7 +223,12 @@ def main(argv=None):
     def execute(db):
         migrate(db)
         repo = Repository(db)
-        counter_key = f"cli_billing:{datetime.now(BEIJING).date().isoformat()}"
+        now = datetime.now(BEIJING)
+        if args.scheduled:
+            skip = scheduled_skip(repo, now, args.date, config.run_time)
+            if skip:
+                return {"date": args.date.isoformat(), "status": "skipped", "reason": skip}, 0
+        counter_key = f"cli_billing:{now.date().isoformat()}"
 
         def record_call():
             with repo.db:
@@ -223,7 +241,8 @@ def main(argv=None):
         budget = repo.get("settings.budget_cny", str(config.budget_cny))
         llm = FakeLLM() if args.fake or args.dry_run else DeepSeek(config, repo, args.date.isoformat(), budget)
         try:
-            return run_nightly(repo, cli, llm, config, args.date)
+            row = run_nightly(repo, cli, llm, config, args.date)
+            return summarize(row), int(row["status"] == "failed")
         finally:
             if isinstance(llm, DeepSeek):
                 llm.close()
@@ -239,16 +258,16 @@ def main(argv=None):
                 migrate(preview)
                 preview.execute("DELETE FROM runs WHERE run_date=?", (args.date.isoformat(),))
                 preview.commit()
-                row = execute(preview)
+                result, exit_code = execute(preview)
         else:
             with run_lock(db_path), closing(connect(db_path)) as db:
-                row = execute(db)
+                result, exit_code = execute(db)
     except BlockingIOError:
         print(json.dumps({"date": args.date.isoformat(), "status": "busy"}, ensure_ascii=False))
         return 2
 
-    print(json.dumps({**summarize(row), "dry_run": args.dry_run}, ensure_ascii=False))
-    return int(row["status"] == "failed")
+    print(json.dumps({**result, "dry_run": args.dry_run}, ensure_ascii=False))
+    return exit_code
 
 
 if __name__ == "__main__":

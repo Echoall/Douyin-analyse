@@ -4,6 +4,7 @@ import os
 import re
 import tomllib
 from dataclasses import dataclass, field
+from datetime import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -54,6 +55,9 @@ def load_config(path: Path | None = None) -> Config:
     bind_port = int(get("bind_port"))
     if not 1 <= bind_port <= 65535:
         raise ValueError("bind_port must be 1–65535")
+    run_time = time.fromisoformat(str(get("run_time")))
+    if run_time.tzinfo is not None:
+        raise ValueError("run_time must be a Beijing wall-clock time")
     budget = Decimal(str(get("budget_cny")))
     limit = int(get("daily_limit"))
     rates = tuple(Decimal(str(get(key))) for key in (
@@ -67,7 +71,7 @@ def load_config(path: Path | None = None) -> Config:
         db_path=Path(get("db_path")).expanduser(),
         cli_path=Path(get("cli_path")).expanduser(),
         keywords=tuple(dict.fromkeys(k.strip() for k in keywords if k.strip())),
-        run_time=str(get("run_time")),
+        run_time=run_time.strftime("%H:%M"),
         daily_limit=limit,
         budget_cny=budget,
         account_profile=str(get("account_profile")),

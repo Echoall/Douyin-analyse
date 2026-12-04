@@ -1,0 +1,10 @@
+[Unit]
+Description=Check every 15 minutes whether a new brief is due
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=dya-nightly.service
+
+[Install]
+WantedBy=timers.target

@@ -7,7 +7,7 @@
 | M0 接口实测 | Manager | VPS 装 CLI ✅、扫码登录 ✅、实测 6 个命令 ✅、ICD ✅、脱敏 fixtures ✅；🖐 DeepSeek key 待用户提供（M3 前需要） | DONE（key 除外） |
 | M1 核心流水线 | GPT | 骨架、配置、schema、CLI 适配层（白名单+Fake）、LLM 客户端（预算闸门+Fake）、评分、nightly 流程，全部用 fake 跑通 | DONE（2026-12-04，见 docs/reviews/M1-review.md） |
 | M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | DONE（2026-12-04，见 docs/reviews/M2-review.md） |
-| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | DOING（CLI 真实预演已通过；🖐 DeepSeek key 待提供） |
+| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | REVIEW（部署代码已交付；Manager 待做 VPS 与 DeepSeek 验收） |
 | M4 七天自用 | 🖐用户 + Manager | 每天 ≤10 分钟；Manager 每天看指标并调选样/提示词；第 7 天出验收报告 | TODO |
 | v1.1 | — | 选题 + 口播稿（v1.0 验收通过后写 PRD） | — |
 
@@ -26,13 +26,13 @@
 ## M3 任务清单
 
 GPT（分支 `gpt/m3`）：
-- [ ] T1 Host 白名单（见 M2-review「必须在 M3 修复」），配置项 `allowed_hosts`，加测试
-- [ ] T2 `deploy/install.sh`：VPS 无 `python3-venv`、无 sudo → `python3 -m venv --without-pip` + get-pip.py；装 lock；建 700 目录；首次从示例生成 600 权限的 `config.toml`；幂等可重复执行
-- [ ] T3 systemd **user** 单元：`dya-web.service`（uvicorn 绑定配置中的 `bind_host`，默认 100.125.59.79:8787，`Restart=always`）
-- [ ] T4 定时：`dya-nightly.timer` 每 15 分钟触发（`OnCalendar=*:0/15`）；nightly 新增 `--scheduled` 模式：北京时间未到设置的 `run_time`、或当天已 ok 就立刻退出。这样设置页改时间无需改 systemd
-- [ ] T5 `dya-backup.timer`：每天 `sqlite3` 在线备份到 `~/.local/share/dya/backups/`，保留 14 份
-- [ ] T6 README「部署」与「运维」章节：安装、查看日志、手动重跑、重新扫码
-- [ ] T7 `reports/M3.md`，BOARD 标 REVIEW
+- [x] T1 Host 白名单（见 M2-review「必须在 M3 修复」），配置项 `allowed_hosts`，加测试
+- [x] T2 `deploy/install.sh`：VPS 无 `python3-venv`、无 sudo → `python3 -m venv --without-pip` + get-pip.py；装 lock；建 700 目录；首次从示例生成 600 权限的 `config.toml`；幂等可重复执行
+- [x] T3 systemd **user** 单元：`dya-web.service`（uvicorn 绑定配置中的 `bind_host`，默认 100.125.59.79:8787，`Restart=always`）
+- [x] T4 定时：`dya-nightly.timer` 每 15 分钟触发（`OnCalendar=*:0/15`）；nightly 新增 `--scheduled` 模式：北京时间未到设置的 `run_time`、或当天已 ok 就立刻退出。这样设置页改时间无需改 systemd
+- [x] T5 `dya-backup.timer`：每天 `sqlite3` 在线备份到 `~/.local/share/dya/backups/`，保留 14 份
+- [x] T6 README「部署」与「运维」章节：安装、查看日志、手动重跑、重新扫码
+- [x] T7 `reports/M3.md`，BOARD 标 REVIEW
 
 Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage 字段）→ 按 install.sh 在 VPS 部署 → 真实跑一晚 → 手机经 Tailscale 打开验收。
 

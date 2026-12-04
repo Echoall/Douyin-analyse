@@ -1,0 +1,9 @@
+[Unit]
+Description=Douyin research scheduled brief
+
+[Service]
+Type=oneshot
+WorkingDirectory=@CHECKOUT@
+ExecStart=:@PYTHON@ -m dya.pipeline.nightly --scheduled
+SuccessExitStatus=2
+UMask=0077
