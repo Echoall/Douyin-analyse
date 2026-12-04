@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>登录 · 晨报</title>
+  <script src="/static/theme.js?v=38"></script>
+  <link rel="stylesheet" href="/static/app.css?v=38">
+  <link rel="icon" type="image/png" href="/static/icon-192.png">
+</head>
+<body>
+  <header class="mast"><span class="title">晨报</span><div class="date">{{ masthead }}</div></header>
+  <main class="page">
+    <section class="plain login">
+      {% if configured %}
+        <form method="post" action="/login">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="next" value="{{ next }}">
+          <label for="password">密码</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+          {% if error %}<p class="risk" role="alert">{{ error }}</p>{% endif %}
+          <button class="btn primary">进入</button>
+        </form>
+        <p class="aside">登录后 30 天内这台设备不用再输密码。</p>
+      {% else %}
+        <p class="lede">还没有设置登录密码，暂时不能访问。</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

@@ -29,7 +29,7 @@ def web(tmp_path, monkeypatch):
         repo = Repository(db)
         assert run_nightly(repo, FakeCli(), FakeLLM(), cfg, DAY)["n_selected"] == 2
         ids = [item["id"] for item in repo.items(DAY.isoformat())]
-    with TestClient(create_app(cfg, fake=True)) as client:
+    with TestClient(create_app(cfg, fake=True, auth=False)) as client:
         yield client, ids, cfg
 
 
@@ -88,7 +88,7 @@ def test_host_allowlist_rejects_other_tailscale_names_and_accepts_configured_nam
         assert denied.status_code == 400
         assert "晨报" not in denied.text
         assert not denied.cookies
-    for host in ("127.0.0.1:8787", "100.125.59.79:8787", "claude-vps.office.ts.net"):
+    for host in ("127.0.0.1:8787", "localhost", "claude-vps.office.ts.net"):
         assert client.get("/", headers={"Host": host}).status_code == 200
 
 

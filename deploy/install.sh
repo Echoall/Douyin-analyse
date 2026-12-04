@@ -56,6 +56,16 @@ for template in sorted((checkout / "deploy/systemd").glob("dya-*")):
         pending.replace(unit)
 PY
 
+# 公网访问：Cloudflare Tunnel（无需 sudo、不开放入站端口）
+cloudflared="$HOME/.local/opt/cloudflared/cloudflared"
+if [[ ! -x "$cloudflared" ]]; then
+    mkdir -p -- "$(dirname -- "$cloudflared")"
+    curl --fail --silent --show-error --location --proto '=https' \
+        https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o "$cloudflared"
+    chmod 755 -- "$cloudflared"
+fi
+
 systemctl --user daemon-reload
-systemctl --user enable dya-web.service dya-nightly.timer dya-backup.timer dya-feedback.timer
+systemctl --user enable dya-web.service dya-tunnel.service dya-nightly.timer dya-backup.timer dya-feedback.timer
 systemctl --user restart dya-web.service dya-nightly.timer dya-backup.timer dya-feedback.timer
+systemctl --user start dya-tunnel.service   # 不重启隧道：重启会换网址

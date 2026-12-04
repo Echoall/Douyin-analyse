@@ -28,7 +28,7 @@ def setup(tmp_path, monkeypatch):
     with closing(connect(cfg.db_path)) as db:
         migrate(db)
         run_nightly(Repository(db), FakeCli(), FakeLLM(), cfg, DAY)
-    with TestClient(create_app(cfg, fake=True)) as client:
+    with TestClient(create_app(cfg, fake=True, auth=False)) as client:
         yield client, cfg
 
 

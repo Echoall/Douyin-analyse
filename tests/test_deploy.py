@@ -67,12 +67,13 @@ def test_online_backup_includes_wal_and_retains_recent_14(tmp_path):
     assert not list(backups.glob(".dya-*.tmp"))
 
 
-def test_host_configuration_accepts_exact_names_and_rejects_wildcards(tmp_path, monkeypatch):
-    monkeypatch.setenv("DYA_ALLOWED_HOSTS", "CLAUDE-VPS,claude-vps.office.ts.net,127.0.0.1")
+def test_host_configuration_accepts_names_and_suffix_wildcards_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("DYA_ALLOWED_HOSTS", "CLAUDE-VPS,*.trycloudflare.com,127.0.0.1")
     cfg = load_config(tmp_path / "absent.toml")
-    assert cfg.bind_host == "100.125.59.79"
+    assert cfg.bind_host == "127.0.0.1"  # 只监听本机，公网经 Cloudflare Tunnel 进来
     assert cfg.bind_port == 8787
-    assert cfg.allowed_hosts == ("claude-vps", "claude-vps.office.ts.net", "127.0.0.1")
-    monkeypatch.setenv("DYA_ALLOWED_HOSTS", "*.ts.net")
-    with pytest.raises(ValueError, match="exact hostnames"):
-        load_config(tmp_path / "absent.toml")
+    assert cfg.allowed_hosts == ("claude-vps", "*.trycloudflare.com", "127.0.0.1")
+    for bad in ("*", "a*.b", "*.", "evil.com/x"):
+        monkeypatch.setenv("DYA_ALLOWED_HOSTS", bad)
+        with pytest.raises(ValueError, match="allowed_hosts"):
+            load_config(tmp_path / "absent.toml")
