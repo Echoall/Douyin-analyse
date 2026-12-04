@@ -22,7 +22,7 @@ test = ["pytest"]
 include = ["dya*"]
 
 [tool.setuptools.package-data]
-dya = ["db/*.sql", "llm/prompts/*.md", "web/templates/*.html", "web/static/*", "fixtures/cli/*.json"]
+dya = ["db/*.sql", "llm/prompts/*.md", "web/templates/*.html", "web/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

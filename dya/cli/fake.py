@@ -1,0 +1,46 @@
+import json
+from pathlib import Path
+
+from dya.cli.adapter import unpack
+from dya.cli.allowlist import check
+from dya.cli.shapes import details, search_videos
+
+
+class FakeCli:
+    def __init__(self, fixtures: Path | None = None):
+        self.fixtures = fixtures or Path(__file__).resolve().parents[2] / "tests/fixtures/cli"
+        self.count = 0
+
+    def fixture(self, name, *args):
+        return unpack(json.loads((self.fixtures / f"{name}.json").read_text()), args)
+
+    def run(self, *args: str) -> dict:
+        check(args)
+        self.count += 1
+        command = args[:2]
+        opts = dict(zip(args[2::2], args[3::2]))
+        if args == ("--version",):
+            return {"version": "fixture"}
+        if command == ("auth", "status"):
+            return {"logged_in": True, "credential_status": "valid"}
+        name = "_".join(command)
+        content = self.fixture(name, *args)
+        if command == ("user", "favorites") and "--max-time" in opts:
+            return {"Items": [], "ItemIds": [], "HasMore": False}
+        if command == ("video", "get"):
+            ids = json.loads(opts["--data"])["VideoIds"] if "--data" in opts else [opts["--video-id"]]
+            wanted = set(map(str, ids))
+            available = content.get("VideoInfo", {})
+            return {
+                "VideoInfo": {key: value for key, value in available.items() if key in wanted},
+                "NotExistVideos": sorted(wanted - available.keys()),
+            }
+        if command == ("video", "text"):
+            searchable = self.fixture("search_video", "search", "video")
+            text_by_id = {video.id: video.text for video in search_videos(searchable)}
+            known = details(self.fixture("video_get", "video", "get"))
+            ident = opts["--video-id"]
+            if ident in known:
+                return {**content}
+            return {"high_quality_text": text_by_id.get(ident, "")}
+        return content

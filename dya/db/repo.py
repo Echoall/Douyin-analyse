@@ -48,7 +48,9 @@ class Repository:
         return {
             row[0] for row in self.db.execute(
                 """SELECT video_id FROM brief_items WHERE run_date <> ?
-                   UNION SELECT video_id FROM kb_cards""", (day,)
+                   UNION SELECT k.video_id FROM kb_cards k
+                   WHERE NOT EXISTS (SELECT 1 FROM brief_items b
+                     WHERE b.run_date = ? AND b.video_id = k.video_id)""", (day, day)
             )
         }
 
@@ -132,8 +134,15 @@ class Repository:
         ).fetchone()[0]
 
     def record_llm(self, day, model, in_tokens, out_tokens, cache_hits, cost, ok):
-        self.db.execute(
+        return self.db.execute(
             """INSERT INTO llm_calls(ts, run_date, model, in_tokens, out_tokens, cache_hit_tokens,
                cost_cny, ok) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
             (int(time.time()), day, model, in_tokens, out_tokens, cache_hits, float(cost), ok),
+        ).lastrowid
+
+    def settle_llm(self, request_id, in_tokens, out_tokens, cache_hits, cost, ok):
+        self.db.execute(
+            """UPDATE llm_calls SET in_tokens=?, out_tokens=?, cache_hit_tokens=?,
+               cost_cny=?, ok=? WHERE id=?""",
+            (in_tokens, out_tokens, cache_hits, float(cost), ok, request_id),
         )
