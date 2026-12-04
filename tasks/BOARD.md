@@ -52,7 +52,7 @@ Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage �
 - 反馈工单：网页 `/feedback` 提交 / 追问；`dya-feedback.timer` 每小时 :07 检查，有待处理工单才启动无人值守 Claude Code（独立克隆 `~/apps/dya-agent`，手册 `docs/ops/FEEDBACK-AGENT.md`），处理后在工单下回复。端到端自检通过。
 - **平台变化**：抖音 CLI 12-04 22:46 自动升级到 1.0.10，视频搜索 / 用户搜索 / 发布 / 发评论全部下线（ICD §9）。每晚关键词补充改为「近 30 天点赞 + 近一天刷到 + AI 粗筛」。
 
-## M3.8 巩固与清理（GPT，分支 `gpt/m3.8`）— REVIEW
+## M3.8 巩固与清理（GPT，分支 `gpt/m3.8`）— DONE（2026-12-04，见 docs/reviews/M3.8-review.md）
 - [x] T1 文档对齐（README / AGENTS / SPEC）
 - [x] T2 清理 search 相关死代码与 fixture
 - [x] T3 补测试：hunt 视频池、粗筛失败、来源时间窗、Secure cookie
