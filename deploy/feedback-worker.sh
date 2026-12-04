@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 APP="$HOME/apps/dya"
-REPO="${DYA_DEV_REPO:-$HOME/projects/hello-vps/Douyin-analyse}"
+REPO="${DYA_DEV_REPO:-$HOME/apps/dya-agent}"   # 无人值守专用克隆，避免和交互开发互相干扰
 LOGDIR="$HOME/.local/share/dya/feedback-agent"
 mkdir -p "$LOGDIR"
 export PATH="$HOME/.local/bin:$PATH"

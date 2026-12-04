@@ -414,10 +414,9 @@ def create_app(config=None, *, fake=False):
         db = repo.db
         rows = tickets.listing(db)
         threads = {row["id"]: tickets.messages(db, row["id"]) for row in rows}
-        response = page(request, "feedback.html", active="feedback", tickets=rows, threads=threads,
-                        kinds=tickets.KINDS, statuses=tickets.STATUSES, error=error, opened=opened)
-        tickets.mark_seen(db)
-        return response
+        tickets.mark_seen(db)  # 先标已读，这一页的角标就不再显示
+        return page(request, "feedback.html", active="feedback", tickets=rows, threads=threads,
+                    kinds=tickets.KINDS, statuses=tickets.STATUSES, error=error, opened=opened)
 
     @app.get("/feedback")
     def feedback(request: Request, repo: Repository = Depends(repository)):

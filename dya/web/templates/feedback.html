@@ -26,7 +26,8 @@
           {% elif not loop.first %}
             <div class="msg user"><h3>你 · {{ m.ts | md }}</h3><div class="msg-body">{{ m.body }}</div></div>
           {% else %}
-            <div class="msg first"><div class="msg-body">{{ m.body }}</div></div>
+            {% set rest = m.body.split('\n', 1)[1] | trim if '\n' in m.body else '' %}
+            {% if rest %}<div class="msg first"><div class="msg-body">{{ rest }}</div></div>{% endif %}
           {% endif %}
         {% endfor %}
       </div>
