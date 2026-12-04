@@ -5,3 +5,8 @@
 - M0 已完成：CLI 的真实字段结构写在 `docs/ICD-douyin-cli.md`，脱敏样例在 `tests/fixtures/cli/`。`dya/cli/shapes.py` 直接按 ICD 写，不需要再做假设。
 - 特别注意：业务数据在 `data.data` 两层；ID 一律按字符串；收藏用"已见集合"做增量；作者粉丝数要"昵称+签名都一致"才采用。
 - M1 完成后不用等我，接着拉 `gpt/m2` 做 Web 界面（SPEC §7）。
+
+## 2026-12-04 #2 规则调整：可以用真实数据
+- 用户授权：你可以在 Mac 上运行 douyin-open-cli 的**只读**命令拿真实数据（AGENTS.md §3 已更新）。写操作仍然禁止。
+- 真实响应放 `tests/fixtures/real/`（不提交）；提交的测试继续用脱敏样例，保证离线可跑。
+- 建议开工时先跑一遍 ICD 里的 6 个命令，确认 Mac 上的返回和 VPS 一致，有差异记在 OUTBOX。

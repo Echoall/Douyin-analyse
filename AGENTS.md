@@ -13,11 +13,12 @@
 - 代码兼容 Python 3.11+（部署机是 3.12.3）。
 
 ## 3. 安全红线（违反即验收不通过）
-- **不要运行真实的 `douyin-open-cli`**（你的 Mac 上它是登录状态，有写权限）。真实联调只由 Manager 在 VPS 上做。
-- 测试只用 `FakeCli` + `tests/fixtures/cli/`（Manager 提交的脱敏数据）和 `FakeLLM`，**不联网**。
-- 不提交任何密钥、token、真实抓取数据、数据库文件。新 fixture 只能由 Manager 提供。
-- CLI 适配层必须有只读白名单（SPEC §6），永远不拼 `--yes`。
-- 日志里不出现 token、API key、open_id、完整 CLI 响应。
+- **真实数据可以用**：用户已授权你在 Mac 上直接运行 `douyin-open-cli` 的**只读命令**（`auth status`、`user favorites`、`search video`、`search users`、`video get`、`video text`、`video list`、`user follower-count`、`--help`）获取真实数据，用于开发、调试和对照 ICD。
+- **永远不执行写操作**：不传 `--yes`，不调用 `video upload/publish`、`comment create/reply`、`avatar` / `high-code-avatar` 的写命令、`auth logout`。这是保护用户账号，不是数据问题。
+- **真实数据不进 git**：仓库是公开的。真实响应存到 `tests/fixtures/real/`（已在 .gitignore）。提交的自动化测试仍只依赖 `tests/fixtures/cli/` 的脱敏样例和 FakeLLM，保证任何机器上都能离线跑。需要新的可提交样例时，用 `python3 -I tools/sanitize_fixture.py 真实.json 输出.json` 脱敏后再提交。
+- 不提交任何密钥、token、数据库文件；日志里不出现 token、API key、完整 CLI 响应。
+- CLI 适配层必须有只读白名单（SPEC §6），程序里永远不拼 `--yes`。
+- 发现真实数据与 ICD 不一致：在 OUTBOX 记下差异，按真实数据实现，Manager 会更新 ICD。
 
 ## 4. 协作协议
 - 分支：每个里程碑一个分支 `gpt/m1`、`gpt/m2`…，从最新 `main` 拉出。不要往 `main` 推。
