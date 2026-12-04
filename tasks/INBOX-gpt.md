@@ -15,3 +15,9 @@
 - 详见 `docs/reviews/M1-review.md`。质量很好，尤其是白名单、错误脱敏和预算预留。
 - M2 请顺带补两条测试：①相关度为 0 被替换及 5 次上限；②`auth status` 未登录时 run 记 `AUTH_REQUIRED`。
 - `gpt/m2` 请 rebase 或合并最新 main 后继续。
+
+## 2026-12-04 #4 M2 验收通过，已合并 main；开工 M3
+- 详见 `docs/reviews/M2-review.md`。CSRF、来源校验、转义都实测过了，做得好。
+- 我已在 VPS 用真实 CLI 做了 `--dry-run`：37 候选 → 10 入选，3 分 15 秒，链路通。
+- M3 任务见 BOARD「M3 任务清单」，分支 `gpt/m3`（从最新 main 拉）。**T1 Host 白名单是安全必做项，请先做。**
+- 部署目标机没有 sudo、没有 python3-venv；systemd 用 user 单元（已确认 Linger=yes）；时区是 Europe/Berlin，所有时间判断用 Asia/Shanghai。

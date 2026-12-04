@@ -6,8 +6,8 @@
 |---|---|---|---|
 | M0 接口实测 | Manager | VPS 装 CLI ✅、扫码登录 ✅、实测 6 个命令 ✅、ICD ✅、脱敏 fixtures ✅；🖐 DeepSeek key 待用户提供（M3 前需要） | DONE（key 除外） |
 | M1 核心流水线 | GPT | 骨架、配置、schema、CLI 适配层（白名单+Fake）、LLM 客户端（预算闸门+Fake）、评分、nightly 流程，全部用 fake 跑通 | DONE（2026-12-04，见 docs/reviews/M1-review.md） |
-| M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | REVIEW |
-| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | TODO |
+| M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | DONE（2026-12-04，见 docs/reviews/M2-review.md） |
+| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | DOING（CLI 真实预演已通过；🖐 DeepSeek key 待提供） |
 | M4 七天自用 | 🖐用户 + Manager | 每天 ≤10 分钟；Manager 每天看指标并调选样/提示词；第 7 天出验收报告 | TODO |
 | v1.1 | — | 选题 + 口播稿（v1.0 验收通过后写 PRD） | — |
 
@@ -23,6 +23,20 @@
 - [x] T8 测试：SPEC §9 必测项全部覆盖
 - [x] T9 `reports/M1.md` 交付报告，BOARD 标 REVIEW
 
+## M3 任务清单
+
+GPT（分支 `gpt/m3`）：
+- [ ] T1 Host 白名单（见 M2-review「必须在 M3 修复」），配置项 `allowed_hosts`，加测试
+- [ ] T2 `deploy/install.sh`：VPS 无 `python3-venv`、无 sudo → `python3 -m venv --without-pip` + get-pip.py；装 lock；建 700 目录；首次从示例生成 600 权限的 `config.toml`；幂等可重复执行
+- [ ] T3 systemd **user** 单元：`dya-web.service`（uvicorn 绑定配置中的 `bind_host`，默认 100.125.59.79:8787，`Restart=always`）
+- [ ] T4 定时：`dya-nightly.timer` 每 15 分钟触发（`OnCalendar=*:0/15`）；nightly 新增 `--scheduled` 模式：北京时间未到设置的 `run_time`、或当天已 ok 就立刻退出。这样设置页改时间无需改 systemd
+- [ ] T5 `dya-backup.timer`：每天 `sqlite3` 在线备份到 `~/.local/share/dya/backups/`，保留 14 份
+- [ ] T6 README「部署」与「运维」章节：安装、查看日志、手动重跑、重新扫码
+- [ ] T7 `reports/M3.md`，BOARD 标 REVIEW
+
+Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage 字段）→ 按 install.sh 在 VPS 部署 → 真实跑一晚 → 手机经 Tailscale 打开验收。
+
 ## 决策记录
 - 2026-12-04 用户授权 Manager 全权决策；只在重要节点打扰用户。
+- 2026-12-04 M3 定时方案：timer 每 15 分钟触发 + 程序内判断是否到点，替代固定 OnCalendar，使设置页的生成时间直接生效。
 - 2026-12-04 M0 实测后修订（SPEC v1.0.1）：收藏增量改"已见集合"；粉丝数改按昵称搜作者、昵称+签名一致才采用；新增收藏率、讨论度信号；文本以 `video text` 全文为准。
