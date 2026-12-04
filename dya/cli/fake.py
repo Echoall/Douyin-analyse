@@ -22,7 +22,13 @@ class FakeCli:
         if args == ("--version",):
             return {"version": "fixture"}
         if command == ("auth", "status"):
-            return {"logged_in": True, "credential_status": "valid"}
+            return {"logged_in": True, "credential_status": "valid", "expires_at": "2026-12-05T08:00:00+01:00"}
+        if args == ("auth", "login", "--begin"):
+            return {"status": "pending", "qr_image_path": str(self.fixtures.parent / "qr.png"),
+                    "verification_url": "https://example.invalid/scan", "expires_at": "2026-12-05T03:00:00+01:00",
+                    "retry_after_seconds": 1}
+        if args == ("auth", "login", "--complete"):
+            return {"status": "success"}
         name = "_".join(command)
         content = self.fixture(name, *args)
         if command == ("user", "favorites") and "--max-time" in opts:

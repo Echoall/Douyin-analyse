@@ -6,7 +6,7 @@
   {% if run and run.status in ('failed', 'partial') %}
     <aside class="notice" role="status">
       <div><strong>{{ '有部分卡片可用' if run.status == 'partial' else '生成失败' }}</strong>
-      <p>{{ '抖音授权已失效，需要重新扫码。' if run.error == 'AUTH_REQUIRED' else '可到运行日志查看详情。' }}</p></div>
+      <p>{% if run.error == 'AUTH_REQUIRED' %}抖音登录已失效。<a class="text-link" href="/auth">去重新扫码</a>{% else %}可到运行日志查看详情。{% endif %}</p></div>
       {% if is_today %}
         <form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button>重试</button></form>
       {% endif %}
@@ -28,7 +28,7 @@
             <h2 id="video-{{ item.id }}">{{ item.card.headline if item.card else item.title }}</h2>
             {% if item.card %}<ul class="observations">{% for reason in item.card.why_viral %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
             {% if item.card_status in ('title_only', 'failed', 'over_budget') %}
-              <p class="subtle">{{ {'title_only': '仅基于标题', 'failed': '拆解失败，保留原题和互动数据', 'over_budget': '已达到预算，保留原题和互动数据'}[item.card_status] }}</p>
+              <p class="subtle">{{ {'title_only': '没有取到视频文本，以下分析仅基于标题。', 'failed': '这条的 AI 拆解失败了，系统会在 15 分钟内自动重试；现在也可以按标题和数据直接判断。', 'over_budget': '今天的模型预算已用完，这条不再拆解；可以按标题和数据直接判断。'}[item.card_status] }}</p>
             {% endif %}
           </header>
           <dl class="stats">

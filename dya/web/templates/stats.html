@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}七天看板 · 对标雷达{% endblock %}
+{% block body %}
+<header class="page-heading"><h1>七天看板</h1></header>
+{% set s = data.summary %}{% set ok = data.passed %}
+<section class="panel">
+  <p class="subtle">对照 PRD §6 的门槛：四项都达标，才进入 v1.1（选题 + 口播稿）。</p>
+  <dl class="stats">
+    <div><dt>打开天数 · 门槛 ≥{{ thresholds.open_days }}</dt><dd>{{ s.open_days }} / 7 {{ '✓' if ok.open_days else '✗' }}</dd></div>
+    <div><dt>平均处理用时 · 门槛 ≤10 分钟</dt><dd>{% if s.avg_seconds is not none %}{{ s.avg_seconds // 60 }} 分 {{ s.avg_seconds % 60 }} 秒{% else %}—{% endif %} {{ '✓' if ok.avg_seconds else '✗' }}</dd></div>
+    <div><dt>入库率 · 门槛 20%–70%</dt><dd>{% if s.keep_rate is not none %}{{ (s.keep_rate * 100) | round | int }}%{% else %}—{% endif %} {{ '✓' if ok.keep_rate else '✗' }}</dd></div>
+    <div><dt>灵感条数 · 门槛 ≥{{ thresholds.ideas }}</dt><dd>{{ s.ideas }} {{ '✓' if ok.ideas else '✗' }}</dd></div>
+  </dl>
+</section>
+<section class="panel" style="margin-top:16px">
+  <table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums">
+    <thead><tr><th align="left">日期</th><th>打开</th><th>处理</th><th>入库</th><th>灵感</th><th align="right">用时</th></tr></thead>
+    <tbody>
+    {% for r in data.rows %}
+      <tr><td><a href="/?day={{ r.day }}">{{ r.day[5:] }}</a></td><td align="center">{{ '●' if r.opened else '·' }}</td>
+        <td align="center">{{ r.completed }}/{{ r.total }}</td><td align="center">{{ r.kept }}</td><td align="center">{{ r.ideas }}</td>
+        <td align="right">{% if r.seconds is not none %}{{ r.seconds // 60 }}:{{ '%02d' | format(r.seconds % 60) }}{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

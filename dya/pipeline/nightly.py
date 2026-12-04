@@ -132,6 +132,27 @@ def build_brief(repo, llm, config, day, ranked):
     return notes, failed
 
 
+def relevance_weight(card_json):
+    """相关度参与展示排序：3→×1.0，2→×0.8，1→×0.6；没有卡片按 2 处理。"""
+    relevance = 2
+    if card_json:
+        try:
+            relevance = int(json.loads(card_json).get("relevance", 2))
+        except (TypeError, ValueError):
+            relevance = 2
+    return 0.4 + 0.2 * max(0, min(3, relevance))
+
+
+def rerank_by_relevance(repo, day):
+    rows = repo.items(day)
+    ordered = sorted(rows, key=lambda row: -((row["score"] or 0) * relevance_weight(row["card"])))
+    with repo.db:
+        repo.db.executemany(
+            "UPDATE brief_items SET rank=? WHERE id=?",
+            ((position, row["id"]) for position, row in enumerate(ordered, start=1)),
+        )
+
+
 def run_nightly(repo, cli, llm, config, run_date):
     day = run_date.isoformat()
     previous = repo.run(day)
@@ -171,6 +192,7 @@ def run_nightly(repo, cli, llm, config, run_date):
             retained_cards[row["video_id"]] = json.loads(row["card"]).get("hook_type")
     ranked = rank_candidates(candidates, run_date, repo.preferences(), retained_cards)
     card_notes, cards_failed = build_brief(repo, llm, config, day, ranked)
+    rerank_by_relevance(repo, day)
     notes.extend(card_notes)
 
     with repo.db:
