@@ -7,7 +7,7 @@
 | M0 接口实测 | Manager | VPS 装 CLI ✅、扫码登录 ✅、实测 6 个命令 ✅、ICD ✅、脱敏 fixtures ✅；🖐 DeepSeek key 待用户提供（M3 前需要） | DONE（key 除外） |
 | M1 核心流水线 | GPT | 骨架、配置、schema、CLI 适配层（白名单+Fake）、LLM 客户端（预算闸门+Fake）、评分、nightly 流程，全部用 fake 跑通 | DONE（2026-12-04，见 docs/reviews/M1-review.md） |
 | M2 Web 界面 | GPT | 简报页、动作、知识库、设置、运行日志、PWA、CSRF | DONE（2026-12-04，见 docs/reviews/M2-review.md） |
-| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | REVIEW（部署代码已交付；Manager 待做 VPS 与 DeepSeek 验收） |
+| M3 真实联调与部署 | Manager+GPT | 按 ICD 改 shapes、真实跑一晚、systemd user 单元、备份、只监听 Tailscale | 部署完成（见 docs/reviews/M3-review.md）；🖐 DeepSeek key 到位后核实 LLM 即 DONE |
 | M4 七天自用 | 🖐用户 + Manager | 每天 ≤10 分钟；Manager 每天看指标并调选样/提示词；第 7 天出验收报告 | TODO |
 | v1.1 | — | 选题 + 口播稿（v1.0 验收通过后写 PRD） | — |
 
@@ -36,7 +36,14 @@ GPT（分支 `gpt/m3`）：
 
 Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage 字段）→ 按 install.sh 在 VPS 部署 → 真实跑一晚 → 手机经 Tailscale 打开验收。
 
+## M3.5 任务清单（GPT，分支 `gpt/m3.5`，等待 key 期间做）
+- [ ] T1 网页内重新扫码登录（PRD F10）：新增 `/auth` 页。调用 `auth login --begin` 显示二维码图片和 `verification_url`（手机上可"在抖音中打开"），按钮触发 `auth login --complete`。白名单只新增这两个精确组合，不允许 `--force` 以外的参数；二维码只在该页内联显示、不落仓库。登录失效时简报页红条链接到此页。
+- [ ] T2 七天验证看板（PRD §6、F11）：新增 `/stats`：近 7 天打开天数、每天处理用时、入库率、灵感条数，并标出是否达到 PRD §6 门槛。
+- [ ] T3 拆解失败卡片的体验：`failed` / `over_budget` 卡片显示标题、互动数据和"原因 + 何时自动重试"，入库按钮仍可用。
+- [ ] T4 `reports/M3.5.md`，BOARD 标 REVIEW。
+
 ## 决策记录
 - 2026-12-04 用户授权 Manager 全权决策；只在重要节点打扰用户。
+- 2026-12-04 M3.5 加入网页内重新扫码，避免以后每次登录过期都要找 Manager。
 - 2026-12-04 M3 定时方案：timer 每 15 分钟触发 + 程序内判断是否到点，替代固定 OnCalendar，使设置页的生成时间直接生效。
 - 2026-12-04 M0 实测后修订（SPEC v1.0.1）：收藏增量改"已见集合"；粉丝数改按昵称搜作者、昵称+签名一致才采用；新增收藏率、讨论度信号；文本以 `video text` 全文为准。

@@ -21,3 +21,9 @@
 - 我已在 VPS 用真实 CLI 做了 `--dry-run`：37 候选 → 10 入选，3 分 15 秒，链路通。
 - M3 任务见 BOARD「M3 任务清单」，分支 `gpt/m3`（从最新 main 拉）。**T1 Host 白名单是安全必做项，请先做。**
 - 部署目标机没有 sudo、没有 python3-venv；systemd 用 user 单元（已确认 Linger=yes）；时区是 Europe/Berlin，所有时间判断用 Asia/Shanghai。
+
+## 2026-12-04 #5 M3 已部署到 VPS；开工 M3.5
+- 详见 `docs/reviews/M3-review.md`。我直接修了 install.sh 一处：systemd `WorkingDirectory=` 不能带引号（已在 main）。
+- 真实夜间任务跑通（183 秒，38 候选→10 入选）；重试 2 秒且复用缓存，设计正确。
+- 等 DeepSeek key 期间请做 M3.5（BOARD 有清单）：网页内重新扫码、七天验证看板、失败卡片体验。分支 `gpt/m3.5`，从最新 main 拉。
+- T1 白名单只放 `auth login --begin` 和 `auth login --complete` 两个精确组合；不要在 Mac 上真实执行 `auth login`（会改动你 Mac 的登录状态）。
