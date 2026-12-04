@@ -1,0 +1,14 @@
+db_path = "~/.local/share/dya/dya.db"
+cli_path = "~/.local/bin/douyin-open-cli"
+keywords = ["高中学习方法", "错题本", "高考提分", "高三逆袭", "学习效率"]
+run_time = "03:00"
+daily_limit = 10
+budget_cny = 1
+account_profile = "高中学习类口播号，关注可验证的学习方法和学生的真实困难。"
+llm_model = "deepseek-flash"
+llm_base_url = "https://api.deepseek.com"
+# 每百万 token 的预算上限单价，使用服务商高峰计费标准。
+llm_input_rate = 2
+llm_cached_rate = 0.04
+llm_output_rate = 8
+# llm_api_key = ""  # 实际密钥放私有配置或 DEEPSEEK_API_KEY

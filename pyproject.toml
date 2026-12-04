@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "douyin-analyse"
+version = "0.1.0"
+description = "Daily Douyin research briefs"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "jinja2",
+    "httpx",
+    "python-multipart",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["dya*"]
+
+[tool.setuptools.package-data]
+dya = ["db/*.sql", "llm/prompts/*.md", "web/templates/*.html", "web/static/*", "fixtures/cli/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
