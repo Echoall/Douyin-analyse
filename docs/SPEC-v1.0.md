@@ -151,7 +151,9 @@ relevance 取 0–3。提示词给模型的信息只有：我的账号定位（�
 - 体验：375px 宽度可用；卡片默认折叠到只显示 headline、why_viral 和数据，点开再看全部；动作按钮高度 ≥44px。
 - PWA：manifest 和图标，方便添加到手机主屏。
 
-## 8. 部署与运维（M3）
+## 8. 部署与运维（M3；2026-12-04 改为公网访问）
+
+> 现状：网页只监听 `127.0.0.1:8787`；`dya-tunnel.service` 运行 Cloudflare quick tunnel 提供公网 HTTPS（`*.trycloudflare.com`），不开放任何入站端口。全站需要密码登录（`web_password_hash`，scrypt），失败限速锁定，响应头含 CSP / HSTS / X-Frame-Options。下文中关于 Tailscale 的描述已过时。
 
 - 目录：代码放 `~/apps/dya`（git checkout）；数据放 `~/.local/share/dya/dya.db`；配置放 `~/.config/dya/config.toml`（权限 600）。
 - systemd user 单元：`dya-web.service`（uvicorn 绑定 Tailscale IP）、`dya-nightly.service` 加 `.timer`、`dya-backup.timer`（每天备份 SQLite，保留 14 天）。
