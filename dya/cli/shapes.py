@@ -13,6 +13,7 @@ class FavoritePage:
     cursor: str
     has_more: bool
     filtered: int
+    times: dict | None = None   # 作品 ID → 毫秒时间戳（点赞时间 ItemTimeMap / 观看时间 ItemDateMap）
 
 
 def object_value(value):
@@ -76,10 +77,13 @@ def item_video(item, fallback_id=""):
 
 
 def favorites(payload):
-    if not ({"Items", "ItemIds", "FilterReason"} & payload.keys()):
+    """收藏、点赞、观看历史共用的列表解析（CLI 1.0.10 实测三者条目结构相同）。"""
+    if not ({"Items", "AwemeList", "ItemIds", "FilterReason"} & payload.keys()):
         raise CliError("CLI_FAVORITES_SHAPE")
     filtered = {video_id(key) for key in object_value(payload.get("FilterReason"))} - {""}
-    items = [item_video(item) for item in rows(payload.get("Items"))]
+    items = [item_video(item) for item in rows(payload.get("Items") or payload.get("AwemeList"))]
+    raw_times = object_value(payload.get("ItemTimeMap") or payload.get("ItemDateMap"))
+    times = {video_id(key): count(value) for key, value in raw_times.items()}
     item_ids = payload.get("ItemIds")
     ids = {video_id(value) for value in item_ids} if isinstance(item_ids, list) else set()
     ids.update(video.id for video in items)
@@ -89,6 +93,7 @@ def favorites(payload):
         string(payload.get("Cursor")),
         payload.get("HasMore") is True,
         len(filtered),
+        times,
     )
 
 

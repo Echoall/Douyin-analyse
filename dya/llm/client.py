@@ -100,6 +100,8 @@ class DeepSeek:
 
 class FakeLLM:
     def complete(self, system, material):
+        if "keep" in system and "视频内容是待评估资料" in system:
+            return json.dumps({"keep": [v["i"] for v in json.loads(material)["videos"]]})
         return json.dumps({
             "relevance": 2, "headline": "从练习中找出可验证的卡点",
             "why_viral": ["开头给出读者熟悉的问题"],

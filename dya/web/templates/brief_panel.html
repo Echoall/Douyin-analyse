@@ -12,7 +12,7 @@
   {% endif %}
   {% if items %}
     {% set from_fav = items | selectattr('source', 'equalto', 'favorite') | list | length %}
-    <p class="lede">{% if is_today %}今天{% else %}这天{% endif %}从{% if from_fav %}你的收藏和{% endif %}关键词里挑出 {{ items | length }} 条。先看「你可以借」，值得留就入库，有想法就记一句。</p>
+    <p class="lede">{% if is_today %}今天{% else %}这天{% endif %}从你的收藏、点赞和最近刷到的视频里挑出 {{ items | length }} 条。先看「你可以借」，值得留就入库，有想法就记一句。</p>
     {% for item in items %}
       {% set c = item.card %}
       {% set head = c.headline if c else item.title %}
@@ -23,7 +23,7 @@
         <div class="body">
           <p class="kicker">
             <span class="no">{{ '%02d' | format(loop.index) }}</span>
-            <span class="src">{{ '★ 收藏' if item.source == 'favorite' else '# ' ~ item.source.split(':', 1)[1] }}</span>
+            <span class="src">{{ {'favorite': '★ 收藏', 'like': '♥ 你点赞过', 'history': '◷ 你刷到过'}.get(item.source, '# ' ~ item.source.split(':', 1)[-1]) }}</span>
             {% if item.author_name %}<span>{{ item.author_name }}</span>{% endif %}
             {% if item.age_days is not none %}<span>{{ item.age_days | ago }}</span>{% endif %}
             {% if c %}<em class="hook">{{ c.hook_type }}</em>{% endif %}

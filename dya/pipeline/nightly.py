@@ -16,8 +16,8 @@ from dya.llm.client import DeepSeek, FakeLLM
 from dya.models import Author, Candidate, Video
 from dya.scoring import BEIJING, rank_candidates
 from dya.sources.enrich import enrich
-from dya.sources.favorites import collect_favorites
-from dya.sources.search import keyword_candidates
+from dya.sources.favorites import collect_favorites, collect_history, collect_likes
+from dya.sources.prefilter import relevant
 
 
 def restore_candidate(record):
@@ -26,7 +26,7 @@ def restore_candidate(record):
     return Candidate(Video(**video), record["source"])
 
 
-def collect(repo, cli, day, keywords):
+def collect(repo, cli, day, keywords, llm=None, profile=""):
     key = f"nightly:{day}:sources"
     saved = repo.get(key, {})
     notes = []
@@ -47,15 +47,35 @@ def collect(repo, cli, day, keywords):
     else:
         notes.extend(saved.get("favorite_notes", []))
 
-    for keyword in keywords:
-        source = f"keyword:{keyword}"
-        if source in saved:
-            continue
-        try:
-            saved[source] = list(map(asdict, keyword_candidates(cli, keyword)))
-        except CliError as error:
+    # CLI 1.0.10（2026-12-04）删除了视频搜索：关键词补充改为「新点赞 + 近一天刷到过」，
+    # 再由 AI 按账号定位和关键词粗筛（关键词只用来描述赛道）。
+    if "like" not in saved:
+        seen = repo.get("likes_seen")
+        likes, found, like_notes, complete = collect_likes(cli, seen)
+        notes.extend(like_notes)
+        if complete:
+            with repo.db:
+                repo.put("likes_seen", sorted(set(seen or []) | found))
+            kept, ok = relevant(llm, list(likes.values()), profile, keywords, 10) if likes else ([], True)
+            if ok:
+                saved["like"] = list(map(asdict, kept))
+                notes.append(f"likes_new={len(likes)} kept={len(kept)}")
+            else:
+                failed = True
+                notes.append("like_prefilter: incomplete")
+        else:
             failed = True
-            notes.append(f"keyword_search: {error}")
+    if "history" not in saved:
+        since = int((datetime.combine(date.fromisoformat(day), time.min, BEIJING).timestamp() - 86400) * 1000)
+        history, history_notes = collect_history(cli, since)
+        notes.extend(history_notes)
+        kept, ok = relevant(llm, list(history.values()), profile, keywords, 15) if history else ([], True)
+        if ok:
+            saved["history"] = list(map(asdict, kept))
+            notes.append(f"history_kept={len(kept)}")
+        else:
+            failed = True
+            notes.append("history_prefilter: incomplete")
 
     commit_sources = dict(saved)
     if "favorite_notes" not in commit_sources:
@@ -65,7 +85,7 @@ def collect(repo, cli, day, keywords):
 
     presented = repo.presented(day)
     candidates = {}
-    for source in ("favorite", *(f"keyword:{keyword}" for keyword in keywords)):
+    for source in ("favorite", "like", "history"):
         for record in saved.get(source, []):
             candidate = restore_candidate(record)
             if candidate.video.id not in presented:
@@ -190,7 +210,7 @@ def run_nightly(repo, cli, llm, config, run_date):
         return repo.run(day)
 
     keywords = repo.keywords(config.keywords)
-    candidates, notes, sources_failed = collect(repo, cli, day, keywords)
+    candidates, notes, sources_failed = collect(repo, cli, day, keywords, llm, config.account_profile)
     notes.append(f"candidates={len(candidates)}")
     key = f"nightly:{day}:enriched"
     enriched = repo.get(key)

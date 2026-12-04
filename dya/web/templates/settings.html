@@ -6,7 +6,7 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <h3>赛道关键词</h3>
     <textarea name="keywords" rows="5" maxlength="500" aria-describedby="kw-help" aria-label="赛道关键词">{{ keywords }}</textarea>
-    <p class="aside" id="kw-help">每行一个，最多 5 个。每晚按这些词搜近 7 天点赞最高的作品，补在你的新收藏后面。</p>
+    <p class="aside" id="kw-help">每行一个，最多 5 个。抖音已下线视频搜索（12 月 4 日），这些词现在用来告诉 AI 你的赛道：每晚从你新点的赞和最近一天刷到的视频里，挑出和这些词相关的。</p>
     <div class="fields">
       <label>生成时间（北京）<input type="time" name="run_time" value="{{ run_time }}" required></label>
       <label>每天最多<input type="number" name="daily_limit" value="{{ daily_limit }}" min="1" max="10" required></label>

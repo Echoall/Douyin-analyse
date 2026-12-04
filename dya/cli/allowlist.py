@@ -10,6 +10,8 @@ class DisallowedCommand(ValueError):
 
 OPTIONS = {
     ("user", "favorites"): {"--count", "--max-time", "--min-time"},
+    ("user", "likes"): {"--count", "--max-time", "--min-time"},
+    ("history", "video"): {"--count", "--max-time", "--min-time"},
     ("search", "video"): {"--keyword", "--publish-time", "--sort-type", "--count"},
     ("search", "users"): {"--keyword", "--count"},
     ("video", "get"): {"--video-id", "--data"},

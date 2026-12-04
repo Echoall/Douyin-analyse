@@ -34,8 +34,11 @@ class FakeCli:
             return {"status": "success"}
         name = "_".join(command).replace("-", "_")
         content = self.fixture(name, *args)
-        if command == ("user", "favorites") and "--max-time" in opts:
-            return {"Items": [], "ItemIds": [], "HasMore": False}
+        if command == ("history", "video"):
+            # 离线测试不依赖真实观看时间：去掉时间映射，让候选池每天固定（时间窗口另有单测）
+            content = {key: value for key, value in content.items() if key != "ItemDateMap"}
+        if command in {("user", "favorites"), ("user", "likes"), ("history", "video")} and "--max-time" in opts:
+            return {"Items": [], "AwemeList": [], "ItemIds": [], "HasMore": False}
         if command == ("video", "get"):
             ids = json.loads(opts["--data"])["VideoIds"] if "--data" in opts else [opts["--video-id"]]
             wanted = set(map(str, ids))

@@ -39,23 +39,12 @@ def enrich(cli, repo, candidates):
             video.text_status = "ok" if video.text else "error"
             notes.append(f"video_text: {error}")
 
-    checked = set()
+    # CLI 1.0.10 起「搜索用户」已下线（2026-12-04 实测），作者粉丝数只用缓存里已有的
     expiry = int(time.time()) - 7 * 24 * 3600
     for video in videos:
         author = video.author
-        if not author.nickname or not author.unique_id:
-            continue
-        stored = repo.saved_author(author.key, expiry)
-        if stored is not None:
-            author.followers = stored["followers"]
-            continue
-        if author.key in checked or len(checked) >= 20:
-            continue
-        checked.add(author.key)
-        try:
-            users = cli.run("search", "users", "--keyword", author.nickname, "--count", "5")
-            author.followers = matched_followers(users, author)
-            repo.save_author(author)
-        except CliError as error:
-            notes.append(f"search_users: {error}")
+        if author.nickname:
+            stored = repo.saved_author(author.key, expiry)
+            if stored is not None:
+                author.followers = stored["followers"]
     return notes
