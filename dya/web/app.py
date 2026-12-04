@@ -24,6 +24,7 @@ import tempfile
 from dya import metrics
 from dya.cli.adapter import CliError, RealCli
 from dya.cli.fake import FakeCli
+from dya.pipeline.nightly import needs_scan
 from dya.config import load_config
 from dya.db.migrate import connect, migrate
 from dya.db.repo import Repository
@@ -298,7 +299,7 @@ def create_app(config=None, *, fake=False):
     @app.get("/auth")
     def auth(request: Request):
         status, error = auth_status()
-        return auth_page(request, status=status, error=error)
+        return auth_page(request, status=status, error=error, scan=bool(error) or needs_scan(status))
 
     @app.post("/auth/begin")
     def auth_begin(request: Request, form=Depends(verified_form)):
@@ -306,7 +307,7 @@ def create_app(config=None, *, fake=False):
             started = cli.run("auth", "login", "--begin")
         except CliError as error:
             status, _ = auth_status()
-            return auth_page(request, status=status, error=error.code)
+            return auth_page(request, status=status, error=error.code, scan=True)
         qr_data, path = None, Path(str(started.get("qr_image_path") or ""))
         trusted_dir = path.parent == Path(tempfile.gettempdir()) and qr_name.fullmatch(path.name)
         if (trusted_dir or (fake and path.name == "qr.png")) and path.is_file() and path.stat().st_size <= 512_000:
@@ -327,7 +328,8 @@ def create_app(config=None, *, fake=False):
         except CliError as error:
             outcome = error.code
         status, error = auth_status()
-        return auth_page(request, status=status, error=error, outcome=outcome)
+        return auth_page(request, status=status, error=error, outcome=outcome,
+                         scan=bool(error) or needs_scan(status))
 
     @app.get("/stats")
     def stats(request: Request, repo: Repository = Depends(repository)):

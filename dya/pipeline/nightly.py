@@ -153,6 +153,27 @@ def rerank_by_relevance(repo, day):
         )
 
 
+def needs_scan(auth):
+    """只有凭据缺失 / 无效 / CLI 明确要求重新授权时才需要扫码。
+
+    Access Token 只有几小时；`auth status` 在它过期后会报 logged_in=false、
+    credential_status=expired，但下一次业务调用会用 refresh token 自动续期（ICD §1）。
+    """
+    status = auth.get("credential_status")
+    if status in {"missing", "invalid"} or auth.get("reauthorization_reason") == "credentials_missing":
+        return True
+    return not auth.get("logged_in") and status != "expired"
+
+
+def ensure_auth(cli):
+    auth = cli.run("auth", "status")
+    if needs_scan(auth):
+        raise CliError("AUTH_REQUIRED")
+    if not auth.get("logged_in"):
+        # 令牌过期：用一次最便宜的只读调用触发续期；续期失败时 CLI 返回 AUTH_REQUIRED 等错误码
+        cli.run("user", "follower-count")
+
+
 def run_nightly(repo, cli, llm, config, run_date):
     day = run_date.isoformat()
     previous = repo.run(day)
@@ -162,9 +183,7 @@ def run_nightly(repo, cli, llm, config, run_date):
     with repo.db:
         repo.start(day)
     try:
-        auth = cli.run("auth", "status")
-        if not auth.get("logged_in") or auth.get("credential_status") in {"missing", "invalid"}:
-            raise CliError("AUTH_REQUIRED")
+        ensure_auth(cli)
     except CliError as error:
         with repo.db:
             repo.finish(day, "failed", 0, len(repo.items(day)), [], error.code)

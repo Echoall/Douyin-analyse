@@ -114,3 +114,35 @@ def test_no_percentages_over_100_and_no_estimated_multiplier(setup):
     assert "比赞还多" in page
     assert not re.search(r"赞的 (\d{3,})%", page)
     assert "日均赞" in page and "赞 / 粉丝" not in page
+
+
+EXPIRED = {"logged_in": False, "credential_status": "expired", "expires_at": "2026-12-04T08:37:57+01:00"}
+MISSING = {"logged_in": False, "credential_status": "missing", "reauthorization_required": True,
+           "reauthorization_reason": "credentials_missing"}
+
+
+def test_expired_access_token_refreshes_instead_of_failing(tmp_path):
+    cfg = replace(Config(), db_path=tmp_path / "x.db", daily_limit=2, keywords=("错题本",))
+    cli = FakeCli(auth=EXPIRED)
+    with closing(connect(cfg.db_path)) as db:
+        migrate(db)
+        run = run_nightly(Repository(db), cli, FakeLLM(), cfg, DAY)
+    assert run["status"] == "ok" and run["error"] is None
+    assert ("user", "follower-count") in cli.calls  # 用只读调用触发续期
+
+
+def test_missing_credentials_fail_fast_without_business_calls(tmp_path):
+    cfg = replace(Config(), db_path=tmp_path / "y.db", daily_limit=2, keywords=("错题本",))
+    cli = FakeCli(auth=MISSING)
+    with closing(connect(cfg.db_path)) as db:
+        migrate(db)
+        run = run_nightly(Repository(db), cli, FakeLLM(), cfg, DAY)
+    assert run["status"] == "failed" and run["error"] == "AUTH_REQUIRED"
+    assert cli.calls == [("auth", "status")]
+
+
+def test_auth_page_does_not_ask_to_rescan_when_token_merely_expired(setup, monkeypatch):
+    client, _ = setup
+    monkeypatch.setattr(FakeCli, "run", lambda self, *a: dict(EXPIRED) if a == ("auth", "status") else {})
+    page = client.get("/auth")
+    assert "登录有效" in page.text and "自动续期" in page.text and "需要重新扫码" not in page.text
