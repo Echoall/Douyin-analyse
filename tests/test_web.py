@@ -22,7 +22,8 @@ ORIGIN = "http://testserver"
 @pytest.fixture
 def web(tmp_path, monkeypatch):
     monkeypatch.setattr("dya.web.app.today", lambda: DAY.isoformat())
-    cfg = replace(Config(), db_path=tmp_path / "brief.db", daily_limit=2, keywords=("错题本",))
+    cfg = replace(Config(), db_path=tmp_path / "brief.db", daily_limit=2, keywords=("错题本",),
+                  allowed_hosts=(*Config().allowed_hosts, "testserver", "claude-vps.office.ts.net"))
     with closing(connect(cfg.db_path)) as db:
         migrate(db)
         repo = Repository(db)
@@ -78,6 +79,17 @@ def test_csrf_rejects_cross_origin_absent_origin_and_bad_token(web):
                        headers={"Origin": "http://testserver.evil.example"}).status_code == 403
     assert client.post(endpoint, data={"csrf": "invalid"}, headers={"Origin": ORIGIN}).status_code == 403
     assert "0 / 2 张" in client.get("/").text
+
+
+def test_host_allowlist_rejects_other_tailscale_names_and_accepts_configured_names(web):
+    client, _, _ = web
+    for host in ("unknown.example", "another.office.ts.net", "localhost.unknown.example"):
+        denied = client.get("/", headers={"Host": host})
+        assert denied.status_code == 400
+        assert "每日简报" not in denied.text
+        assert not denied.cookies
+    for host in ("127.0.0.1:8787", "100.125.59.79:8787", "claude-vps.office.ts.net"):
+        assert client.get("/", headers={"Host": host}).status_code == 200
 
 
 def test_save_settings_health_manifest_and_retry(web, monkeypatch):

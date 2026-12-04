@@ -1,6 +1,7 @@
 """Configuration shared by the nightly runner and the web app."""
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -8,6 +9,7 @@ from pathlib import Path
 
 
 DEFAULT_KEYWORDS = ("高中学习方法", "错题本", "高考提分", "高三逆袭", "学习效率")
+DEFAULT_HOSTS = ("100.125.59.79", "claude-vps", "127.0.0.1", "localhost")
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,9 @@ class Config:
     llm_output_rate: Decimal = Decimal("8")
     llm_api_key: str = field(default="", repr=False)
     web_secret: str = field(default="", repr=False)
+    bind_host: str = "100.125.59.79"
+    bind_port: int = 8787
+    allowed_hosts: tuple[str, ...] = DEFAULT_HOSTS
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -39,6 +44,16 @@ def load_config(path: Path | None = None) -> Config:
     keywords = get("keywords")
     if isinstance(keywords, str):
         keywords = keywords.split(",")
+    configured_hosts = get("allowed_hosts")
+    if isinstance(configured_hosts, str):
+        configured_hosts = configured_hosts.split(",")
+    allowed_hosts = tuple(dict.fromkeys(host.strip().lower() for host in configured_hosts))
+    if not allowed_hosts or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", host)
+                                for host in allowed_hosts):
+        raise ValueError("allowed_hosts must contain exact hostnames or IPv4 addresses")
+    bind_port = int(get("bind_port"))
+    if not 1 <= bind_port <= 65535:
+        raise ValueError("bind_port must be 1–65535")
     budget = Decimal(str(get("budget_cny")))
     limit = int(get("daily_limit"))
     rates = tuple(Decimal(str(get(key))) for key in (
@@ -63,4 +78,7 @@ def load_config(path: Path | None = None) -> Config:
         llm_output_rate=rates[2],
         llm_api_key=os.getenv("DEEPSEEK_API_KEY", str(get("llm_api_key"))),
         web_secret=str(get("web_secret")),
+        bind_host=str(get("bind_host")),
+        bind_port=bind_port,
+        allowed_hosts=allowed_hosts,
     )
