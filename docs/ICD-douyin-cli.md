@@ -80,6 +80,12 @@ high_quality_text              ← 可能为空，最长约 3500 字（截断）
 - `history video`：`data.data` 含 `AwemeList`、`ItemDateMap`（作品 ID→观看毫秒时间）、`Cursor`、`HasMore`、`Total`。条目结构与收藏相同（ItemInfo / RelatedUserInfo / StatisticsInfo）。
 - 影响：关键词补充改为"新点赞 + 近一天刷到过 + AI 粗筛"；作者粉丝数无法再查（只用缓存）；找对标只能在自己的视频池里找。
 
+## 10. 2026-12-05 00:57（北京）VPS 实测：继续收紧
+- `video get`（单条与批量）：`28001056 该能力API已下线，不再支持调用` —— 任何作品都无法取详情。
+- `video text`：对别人的作品返回 `28001007 只能查自己的视频`；本人作品仍可用。（12-04 23:2x 时还能取别人的全文）
+- 仍可用：`user favorites / likes`、`history video`（条目自带标题、描述、四项互动数据、作者昵称）。
+- 影响：对标作品只剩列表里的标题 + 描述 + 互动数据，没有全文；拆解卡片只能 `title_only`。
+
 ## 变更日志
 - 2026-12-04：建档，完成 M0 实测（第 1–7 节）。
 - 2026-12-04 19:20（北京）：实测 Access Token 过期后 `auth status` 返回 `logged_in=false, credential_status=expired`；调用任一业务命令（`user follower-count`）后自动续期，状态回到 `valid`，新令牌约 6 小时有效。夜间任务据此改为：只有 missing/invalid/要求重新授权才判 AUTH_REQUIRED，expired 时先用 `user follower-count` 触发续期。
