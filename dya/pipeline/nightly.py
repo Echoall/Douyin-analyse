@@ -84,15 +84,12 @@ def build_brief(repo, llm, config, day, ranked):
     selected_ids = set()
     failed = False
     over_budget = False
-    replacements = 0
-
-    for candidate in ranked:
-        if len(selected_ids) >= limit or replacements > 5:
+    for candidate in ranked[:limit + 5]:
+        if len(selected_ids) >= limit:
             break
         video = candidate.video
         previous = prior.get(video.id)
         if video.id in irrelevant:
-            replacements += 1
             continue
         if previous and (previous["card_status"] in {"ok", "title_only"} or previous["status"] != "pending"):
             selected_ids.add(video.id)
@@ -111,7 +108,6 @@ def build_brief(repo, llm, config, day, ranked):
 
         if card and card.relevance == 0:
             irrelevant.add(video.id)
-            replacements += 1
             with repo.db:
                 if previous:
                     repo.db.execute("DELETE FROM brief_items WHERE id=? AND status='pending'", (previous["id"],))
