@@ -59,7 +59,7 @@ Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage �
 - [x] T4 CLI 体检：记录版本；命令被删时报 CLI_COMMAND_REMOVED 并在 /runs 说明
 - [x] T5 reports/M3.8.md
 
-## M3.9 粘贴分享链接入库（GPT，分支 `gpt/m3.9`）— DOING
+## M3.9 粘贴分享链接入库（GPT，分支 `gpt/m3.9`）— REVIEW
 - 规格见 INBOX #11。重点：短链逐跳解析 + 主机白名单（SSRF 防护）、后台处理、直接入库（标签「链接」）。
 
 ## 决策记录

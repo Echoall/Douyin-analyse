@@ -34,10 +34,14 @@ class DeepSeek:
         return ((incoming - hit) * rates.llm_input_rate + hit * rates.llm_cached_rate
                 + outgoing * rates.llm_output_rate) / MILLION
 
-    def record(self, incoming, outgoing, hit, cost, ok):
+    def reserve(self, incoming, outgoing, cost):
         with self.repo.db:
+            self.repo.db.execute("BEGIN IMMEDIATE")
+            spent = Decimal(str(self.repo.spend(self.run_date)))
+            if spent + cost > self.budget:
+                raise OverBudget
             return self.repo.record_llm(
-                self.run_date, self.config.llm_model, incoming, outgoing, hit, cost, ok
+                self.run_date, self.config.llm_model, incoming, outgoing, 0, cost, False
             )
 
     def settle(self, request_id, incoming, outgoing, hit, cost, ok):
@@ -51,10 +55,7 @@ class DeepSeek:
         estimated_input = sum(len(message["content"].encode("utf-8")) for message in messages) + 256
         reserve = self.charge(estimated_input, MAX_OUTPUT, 0)
         for attempt in range(2):
-            spent = Decimal(str(self.repo.spend(self.run_date)))
-            if spent + reserve > self.budget:
-                raise OverBudget
-            request_id = self.record(estimated_input, MAX_OUTPUT, 0, reserve, False)
+            request_id = self.reserve(estimated_input, MAX_OUTPUT, reserve)
             try:
                 response = self.client.post(
                     self.config.llm_base_url.rstrip("/") + "/chat/completions",

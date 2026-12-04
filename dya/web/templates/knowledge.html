@@ -2,6 +2,18 @@
 {% block title %}结构库 · 晨报{% endblock %}
 {% block body %}
 <section class="kb">
+  <details class="structure share-import"{% if imports or import_error %} open{% endif %}>
+    <summary>＋ 粘贴分享链接</summary>
+    <form class="hunt-form" method="post" action="/kb/imports">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea name="share_text" rows="3" maxlength="2000" required aria-label="抖音分享文案"
+        placeholder="粘贴从抖音复制的分享文案或链接">{{ share_text }}</textarea>
+      <p class="aside">一次最多 5 个链接、2000 字。拆解成功后直接入库。</p>
+      <button class="btn primary">拆解入库</button>
+    </form>
+    {% if import_error %}<p class="risk" role="alert">{{ import_error }}</p>{% endif %}
+    {% if imports %}{% include "import_panel.html" %}{% endif %}
+  </details>
   {% if total %}
     <p class="lede">你入库的 {{ total }} 条里，哪种开头最多：</p>
     <div class="dist" aria-hidden="true">{% for row in counts %}<i style="flex:{{ row.n }}"{% if loop.first %} class="top"{% endif %}></i>{% endfor %}</div>

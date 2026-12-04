@@ -1,0 +1,19 @@
+{% set running = imports.status in ('queued', 'running') %}
+<section class="import-status" id="share-import-status" aria-live="polite"
+  {% if running %}hx-get="/kb/imports/{{ imports.id }}/panel" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <ol class="links">
+  {% for item in imports['items'] %}
+    <li>
+      <span class="aside">链接 {{ loop.index }} · </span>
+      {% if item.status == 'pending' %}解析中
+      {% elif item.status in ('kept', 'duplicate') %}
+        {{ '已入库' if item.status == 'kept' else '已在结构库' }}
+        {% if item.active_card_id %} · <a href="/kb/{{ item.active_card_id }}">{{ item.title or '查看卡片' }}</a>{% endif %}
+      {% else %}<span class="risk">{{ item.message }}</span>
+        {% if item.error == 'AUTH_REQUIRED' %}<a href="/auth">重新扫码</a>{% endif %}
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+  {% if running %}<a class="import-refresh" href="/kb?import_id={{ imports.id }}">刷新处理状态</a>{% endif %}
+</section>

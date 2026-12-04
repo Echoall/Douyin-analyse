@@ -168,6 +168,11 @@ html:not(.js) .toast { position: static; transform: none; margin: 12px var(--gut
 .kb-meta { font-size: 11.5px; margin-top: 4px; }
 .kb-meta a { color: var(--ink3); }
 .kb-list li.empty-row { grid-template-columns: 1fr; }
+.share-import { border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+.share-import > summary { display: flex; align-items: center; gap: .35em; min-height: 44px; }
+.share-import:focus-within textarea:focus { outline: 2px solid var(--ink); }
+.share-import .import-status { overflow-wrap: anywhere; }
+.share-import .import-refresh { display: inline-flex; align-items: center; min-height: 44px; }
 .kb-list li.empty-row strong { font: 700 18px/1.4 var(--serif); }
 .kb-list li.empty-row p { color: var(--ink2); }
 

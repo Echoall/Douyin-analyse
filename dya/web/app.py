@@ -22,7 +22,7 @@ import asyncio
 import base64
 import tempfile
 
-from dya import hunt as hunts, metrics, tickets
+from dya import hunt as hunts, imports as share_imports, metrics, tickets
 from dya.cli.adapter import CliError, RealCli
 from dya.cli.fake import FakeCli
 from dya.pipeline.nightly import needs_scan
@@ -206,9 +206,7 @@ def create_app(config=None, *, fake=False, auth=True):
             return render_brief(request, repo, day, partial=True)
         return RedirectResponse(f"/?day={day}", status_code=303)
 
-    @app.get("/kb")
-    def knowledge(request: Request, hook: str = "", q: str = "", tag: str = "",
-                  repo: Repository = Depends(repository)):
+    def render_kb(request, repo, hook="", q="", tag="", imports=None, import_error=None, share_text=""):
         cards = library(repo, hook=hook[:80], query=q[:200], tag=tag[:80])
         counts = repo.db.execute(
             """SELECT COALESCE(hook_type, '其他') AS hook, COUNT(*) AS n FROM kb_cards
@@ -216,7 +214,45 @@ def create_app(config=None, *, fake=False, auth=True):
         ).fetchall()
         total = sum(row["n"] for row in counts)
         return page(request, "knowledge.html", active="kb", cards=cards, hooks=HOOKS,
-                    hook=hook, query=q, tag=tag, counts=counts, total=total)
+                    hook=hook, query=q, tag=tag, counts=counts, total=total,
+                    imports=imports, import_error=import_error, share_text=share_text)
+
+    @app.get("/kb")
+    def knowledge(request: Request, hook: str = "", q: str = "", tag: str = "",
+                  import_id: int | None = None, repo: Repository = Depends(repository)):
+        imports = share_imports.view(repo.db, import_id) if import_id is not None else None
+        if import_id is not None and imports is None:
+            raise HTTPException(404)
+        return render_kb(request, repo, hook, q, tag, imports)
+
+    @app.get("/kb/imports/{ident}/panel")
+    def import_panel(ident: int, request: Request, repo: Repository = Depends(repository)):
+        imports = share_imports.view(repo.db, ident)
+        if imports is None:
+            raise HTTPException(404)
+        if request.headers.get("HX-Request") != "true":
+            return RedirectResponse(f"/kb?import_id={ident}", status_code=303)
+        response = page(request, "import_panel.html", active="kb", imports=imports)
+        if imports["status"] not in {"queued", "running"}:
+            response.headers["HX-Refresh"] = "true"
+        return response
+
+    @app.post("/kb/imports")
+    def start_import(request: Request, form=Depends(verified_form), repo: Repository = Depends(repository)):
+        share_text = form.get("share_text", "")
+        try:
+            ident = share_imports.create(repo.db, share_text)
+        except ValueError as error:
+            sample = share_text[:2000] if isinstance(share_text, str) else ""
+            return render_kb(request, repo, import_error=str(error), share_text=sample)
+        args = [sys.executable, "-m", "dya.imports", "--id", str(ident), "--db", str(config.db_path)]
+        if fake:
+            args.append("--fake")
+        try:
+            subprocess.Popen(args, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            share_imports.fail_pending(repo.db, ident)
+        return RedirectResponse(f"/kb?import_id={ident}", status_code=303)
 
     @app.get("/kb/{ident}")
     def knowledge_detail(ident: int, request: Request, repo: Repository = Depends(repository)):

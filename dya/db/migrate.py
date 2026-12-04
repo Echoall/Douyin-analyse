@@ -39,6 +39,20 @@ CREATE TABLE IF NOT EXISTS hunt_results (
 );
 """
 
+V3 = """
+CREATE TABLE IF NOT EXISTS imports (
+    id INTEGER PRIMARY KEY, created_ts INTEGER NOT NULL, finished_ts INTEGER,
+    status TEXT NOT NULL DEFAULT 'queued'
+);
+CREATE TABLE IF NOT EXISTS import_items (
+    id INTEGER PRIMARY KEY, import_id INTEGER NOT NULL REFERENCES imports(id),
+    url TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+    video_id TEXT, kb_card_id INTEGER REFERENCES kb_cards(id), error TEXT,
+    UNIQUE(import_id, url)
+);
+CREATE INDEX IF NOT EXISTS import_items_batch ON import_items(import_id, id);
+"""
+
 
 def migrate(connection: sqlite3.Connection) -> None:
     schema = Path(__file__).with_name("schema.sql").read_text()
@@ -49,5 +63,7 @@ def migrate(connection: sqlite3.Connection) -> None:
         if "card" not in columns:
             connection.execute("ALTER TABLE kb_cards ADD COLUMN card TEXT")
         connection.executescript(V2)
-    connection.execute("PRAGMA user_version = 2")
+    if version < 3:
+        connection.executescript(V3)
+        connection.execute("PRAGMA user_version = 3")
     connection.commit()

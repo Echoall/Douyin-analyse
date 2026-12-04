@@ -46,7 +46,7 @@ def test_migration_upgrades_v1_database(tmp_path):
         migrate(db)  # 幂等
         columns = {row[1] for row in db.execute("PRAGMA table_info(kb_cards)")}
         assert "card" in columns
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
         assert db.execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 0
 
 
