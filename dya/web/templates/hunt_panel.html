@@ -1,7 +1,7 @@
 <section id="hunt" class="hunt"{% if hunt and hunt.status in ('queued', 'running') %} hx-get="/hunt/{{ hunt.id }}/panel" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
 {% if hunt %}
   <div class="plain">
-    <p class="aside">你的描述 · {{ hunt.created_ts | md }}</p>
+    <p class="aside">这一次的描述 · {{ hunt.created_ts | md }}{% if history and hunt.id != history[0].id %} · <a href="/hunt">回到最新一次</a>{% endif %}</p>
     <p class="quote">{{ hunt.query }}</p>
     {% if plan %}
       <h3>AI 的理解</h3>

@@ -382,7 +382,11 @@ def create_app(config=None, *, fake=False, auth=True):
 
     def render_hunt(request, repo, ident=None, error=None, partial=False):
         db = repo.db
-        history = db.execute("SELECT id, created_ts, query, status FROM hunts ORDER BY id DESC LIMIT 8").fetchall()
+        history = db.execute(
+            """SELECT h.id, h.created_ts, h.query, h.status,
+               (SELECT COUNT(*) FROM hunt_results r WHERE r.hunt_id=h.id) AS found,
+               (SELECT COUNT(*) FROM hunt_results r WHERE r.hunt_id=h.id AND r.status='kept') AS kept
+               FROM hunts h ORDER BY h.id DESC LIMIT 20""").fetchall()
         current = None
         if ident is None and history:
             ident = history[0]["id"]
