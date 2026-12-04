@@ -42,8 +42,11 @@ def quoted(path):
         raise ValueError("systemd checkout path contains a newline")
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
 
+if any(ch.isspace() for ch in str(checkout)):
+    raise ValueError("checkout path must not contain whitespace (systemd WorkingDirectory cannot be quoted)")
+
 for template in sorted((checkout / "deploy/systemd").glob("dya-*")):
-    generated = template.read_text().replace("@CHECKOUT@", quoted(checkout))
+    generated = template.read_text().replace("@CHECKOUT@", str(checkout).replace("%", "%%"))
     generated = generated.replace("@PYTHON@", quoted(checkout / ".venv/bin/python"))
     unit = destination / template.name
     if not unit.exists() or unit.read_text() != generated:
