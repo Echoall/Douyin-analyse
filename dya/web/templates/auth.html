@@ -14,13 +14,13 @@
     {% if expires %}<p class="aside">二维码有效至 {{ expires }}（服务器时间）。</p>{% endif %}
     <form method="post" action="/auth/complete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary">我已确认</button></form>
   {% else %}
-    {% if status.logged_in and status.credential_status == 'valid' %}
-      <p class="lede"><b>登录有效。</b>平时不用管它，令牌会在到期前自动续。</p>
-      {% if status.expires_at %}<p class="aside">当前令牌到期：{{ status.expires_at[:19] | replace('T', ' ') }}（服务器时间）</p>{% endif %}
+    {% if not scan %}
+      <p class="lede"><b>登录有效。</b>短期令牌每隔几个小时过期一次，下次取数据时会自动续上，平时不用管它。</p>
+      {% if status.expires_at %}<p class="aside">当前短期令牌{{ '已于' if status.credential_status == 'expired' else '' }} {{ status.expires_at[:19] | replace('T', ' ') }}{{ ' 到期，下次使用时自动续期' if status.credential_status == 'expired' else ' 到期' }}（服务器时间）。</p>{% endif %}
     {% else %}
       <p class="lede"><b>需要重新扫码。</b>{% if error %}<span class="aside">（{{ error }}）</span>{% endif %}</p>
     {% endif %}
-    <form method="post" action="/auth/begin"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn{{ '' if status.logged_in else ' primary' }}">{{ '重新扫码登录' if status.logged_in else '生成登录二维码' }}</button></form>
+    <form method="post" action="/auth/begin"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn{{ ' primary' if scan else '' }}">{{ '生成登录二维码' if scan else '重新扫码登录' }}</button></form>
   {% endif %}
   <p class="aside" style="margin-top:28px">使用前请了解 <a href="https://lf3-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/microapp/86028a46-aa98-44d8-96eb-7b6add11cbe9.html" rel="noopener noreferrer">抖音 CLI 使用说明</a>。本工具只读取数据，从不发布或评论。</p>
 </section>

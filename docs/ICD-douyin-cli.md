@@ -75,3 +75,4 @@ high_quality_text              ← 可能为空，最长约 3500 字（截断）
 
 ## 变更日志
 - 2026-12-04：建档，完成 M0 实测（第 1–7 节）。
+- 2026-12-04 19:20（北京）：实测 Access Token 过期后 `auth status` 返回 `logged_in=false, credential_status=expired`；调用任一业务命令（`user follower-count`）后自动续期，状态回到 `valid`，新令牌约 6 小时有效。夜间任务据此改为：只有 missing/invalid/要求重新授权才判 AUTH_REQUIRED，expired 时先用 `user follower-count` 触发续期。
