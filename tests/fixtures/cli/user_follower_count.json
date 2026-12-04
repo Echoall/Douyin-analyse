@@ -1,0 +1,14 @@
+{
+ "ok": true,
+ "data": {
+  "data": {
+   "follower_count": 109
+  },
+  "err_msg": "",
+  "err_no": 0,
+  "log_id": "fake_1e4b93da833a51810472"
+ },
+ "meta": {
+  "schema_version": "1"
+ }
+}

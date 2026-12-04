@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.db
+*.db-*
+*.sqlite*
+.env
+config.toml
+!deploy/config.example.toml
+/data/
+/local/
+*.log
+.pytest_cache/
+.DS_Store
+# 真实抓取数据永不入库
+tests/fixtures/real/

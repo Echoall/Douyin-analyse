@@ -1,0 +1,289 @@
+{
+ "ok": true,
+ "data": {
+  "err_no": 0,
+  "err_msg": "success",
+  "log_id": "fake_815ff566fb743fb115ae",
+  "data": {
+   "Cursor": 1792303520000,
+   "HasMore": true,
+   "ItemIds": [
+    7910395750132022308,
+    7355682401166993023,
+    7934399036143707613,
+    7938871115721371623,
+    7780884625201016753
+   ],
+   "AwemeList": [
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7910395750132022308,
+       "CreateTime": 1794842235,
+       "GroupId": 7103146433571935130,
+       "OpenUserId": "fake_080bdbed9987e6cd96bf",
+       "Desc": "[Desc#3b91]这是一段用于测试的合成口播文本，内容与任何",
+       "Caption": "[Caption#02f3]这是一段用于测",
+       "ItemTitle": "[ItemTitle"
+      },
+      "MarkerInfo": {
+       "IsCollected": false
+      },
+      "StatusInfo": {
+       "IsUserDigged": true
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/bcc07ae889"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 540,
+        "Height": 720,
+        "Uri": "fake_20140f89b65154ed329d",
+        "UrlList": [
+         "https://example.invalid/2f822311ef",
+         "https://example.invalid/c18268b4f7",
+         "https://example.invalid/cb128d50d4"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 3,
+       "DiggCountI64": 32,
+       "ShareCountI64": 3,
+       "CollectCount": 7
+      }
+     },
+     "RelatedUserInfo": {
+      "7910395750132022308.699ab7": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      }
+     }
+    },
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7355682401166993023,
+       "CreateTime": 1794456066,
+       "GroupId": 7355682401166993023,
+       "OpenUserId": "fake_080bdbed9987e6cd96bf",
+       "Desc": "[Desc#5a4f]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内",
+       "Caption": "[Caption#83ed]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一",
+       "ItemTitle": "[ItemTitle"
+      },
+      "MarkerInfo": {
+       "IsCollected": false
+      },
+      "StatusInfo": {
+       "IsUserDigged": true
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/2fd29b5d44"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 720,
+        "Height": 405,
+        "Uri": "fake_6bf3ab81aec6372c8525",
+        "UrlList": [
+         "https://example.invalid/ba29e84ffa",
+         "https://example.invalid/1f7c7a1238",
+         "https://example.invalid/458639480d"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 3,
+       "DiggCountI64": 38,
+       "ShareCountI64": 2,
+       "CollectCount": 7
+      }
+     },
+     "RelatedUserInfo": {
+      "7106995073846540464.46c78a": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      },
+      "7355682401166993023.a17d95": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      }
+     }
+    },
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7934399036143707613,
+       "CreateTime": 1793448342,
+       "GroupId": 7934399036143707613,
+       "OpenUserId": "fake_080bdbed9987e6cd96bf",
+       "Desc": "[Desc#830d]这是一段用于测试的合成口播文本，内容与任何真实作品",
+       "Caption": "[Caption#0949]这是一段用于测",
+       "ItemTitle": "[ItemTitle#778"
+      },
+      "MarkerInfo": {
+       "IsCollected": false
+      },
+      "StatusInfo": {
+       "IsUserDigged": true
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/c4b3ef427a"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 540,
+        "Height": 720,
+        "Uri": "fake_7beb7ef99a1a36f07f95",
+        "UrlList": [
+         "https://example.invalid/7484b9ba35",
+         "https://example.invalid/91e436338e",
+         "https://example.invalid/4ff0d19d8b"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 1,
+       "DiggCountI64": 45,
+       "ShareCountI64": 3,
+       "CollectCount": 5
+      }
+     },
+     "RelatedUserInfo": {
+      "7934399036143707613.331640": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      }
+     }
+    },
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7938871115721371623,
+       "CreateTime": 1792487788,
+       "GroupId": 7938871115721371623,
+       "OpenUserId": "fake_080bdbed9987e6cd96bf",
+       "Desc": "[Desc#995b]这是一段用于测试的合成口播文本，内容与任何真实作",
+       "Caption": "[Caption#7666]这是一段用于测试的",
+       "ItemTitle": "[ItemTitle#"
+      },
+      "MarkerInfo": {
+       "IsCollected": false
+      },
+      "StatusInfo": {
+       "IsUserDigged": true
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/07310c4f3c"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 540,
+        "Height": 720,
+        "Uri": "fake_d564a78f55d46331c8ca",
+        "UrlList": [
+         "https://example.invalid/4498495e8c",
+         "https://example.invalid/41d6741a58",
+         "https://example.invalid/5e50064782"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 2,
+       "DiggCountI64": 89,
+       "ShareCountI64": 2,
+       "CollectCount": 19
+      }
+     },
+     "RelatedUserInfo": {
+      "7938871115721371623.673482": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      }
+     }
+    },
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7780884625201016753,
+       "CreateTime": 1792303520,
+       "GroupId": 7780884625201016753,
+       "OpenUserId": "fake_080bdbed9987e6cd96bf",
+       "Desc": "[Desc#16b6]这是一段用于测试的合成口播文本，内容与任何真实作品",
+       "Caption": "[Caption#73c8]这是一段用于测",
+       "ItemTitle": "[ItemTitle#c36"
+      },
+      "MarkerInfo": {
+       "IsCollected": false
+      },
+      "StatusInfo": {
+       "IsUserDigged": true
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/88b76e1a3b"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 540,
+        "Height": 720,
+        "Uri": "fake_e60e36fa0595f4841818",
+        "UrlList": [
+         "https://example.invalid/a42778219c",
+         "https://example.invalid/df73a0aef5",
+         "https://example.invalid/cc0dbce9b2"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 1,
+       "DiggCountI64": 47,
+       "ShareCountI64": 2,
+       "CollectCount": 19
+      }
+     },
+     "RelatedUserInfo": {
+      "7780884625201016753.9a43c5": {
+       "BaseInfo": {
+        "OpenId": "fake_080bdbed9987e6cd96bf",
+        "ShortId": 7867060481613538994,
+        "Nickname": "作者568a",
+        "Signature": "[Signature#c14a]这是一段用于测试的合成口播文本，内容与任何真实作品",
+        "OpenUniqueId": "fake_aabbc3be706f1867f354"
+       }
+      }
+     }
+    }
+   ],
+   "FilterReason": {}
+  }
+ },
+ "meta": {
+  "schema_version": "1"
+ }
+}

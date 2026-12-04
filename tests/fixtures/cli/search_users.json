@@ -1,0 +1,227 @@
+{
+ "ok": true,
+ "data": {
+  "err_no": 0,
+  "err_msg": "success",
+  "log_id": "fake_d916b6cac45d238fa5cf",
+  "data": {
+   "cursor": 10,
+   "has_more": true,
+   "result": [
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 75,
+     "following_count": 36,
+     "nickname": "作者d8a1",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/ce572de604",
+       "https://example.invalid/f99c564af6",
+       "https://example.invalid/b34b366c31"
+      ]
+     },
+     "custom_verify": "",
+     "uid": "7375989956499907263",
+     "signature": "[signature#8811]这是一段用于测试的合成口播文本，内容与任何真实作品"
+    },
+    {
+     "verification_type": 0,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 799905,
+     "following_count": 71,
+     "nickname": "作者63ec",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/6c2d2f5895",
+       "https://example.invalid/b99d0970e1",
+       "https://example.invalid/0bea6876f4"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7259447726347798702",
+     "signature": "[signature#89d7]这是一段用"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 572337,
+     "following_count": 7641,
+     "nickname": "作者de6e",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/64c6246a62",
+       "https://example.invalid/0c12eed4a6",
+       "https://example.invalid/eae52b98ad"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7307809451989522548",
+     "signature": "[signature#"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 1837910,
+     "following_count": 174,
+     "nickname": "作者2cc4",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/1a4c2d5d39",
+       "https://example.invalid/45aebc7d0e",
+       "https://example.invalid/57fbd77b10"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7619632484081079873",
+     "signature": "[signature#f0bc]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 97273,
+     "following_count": 35,
+     "nickname": "作者8a61",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/716fd1ae32",
+       "https://example.invalid/922e79d432",
+       "https://example.invalid/337368c866"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7059716278065581299",
+     "signature": "[signature#578e]这是一段用于测试的合成口播"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 986474,
+     "following_count": 156,
+     "nickname": "作者3469",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/3981cb3907",
+       "https://example.invalid/d2ede7da71",
+       "https://example.invalid/23cca0f15e"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7704263421044193365",
+     "signature": "[signature#018b]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 87098,
+     "following_count": 1048,
+     "nickname": "作者f3b2",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/ac78b0e8ce",
+       "https://example.invalid/2c635fe933",
+       "https://example.invalid/9979b322cf"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7588258048057757745",
+     "signature": "[signature#124d]这是一段用于测试的合成口播文本，内容与任何真实作"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 81486,
+     "following_count": 1588,
+     "nickname": "作者99ea",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/9ad61a6dd3",
+       "https://example.invalid/398302f4c0",
+       "https://example.invalid/fcef3b1cef"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7103365364241962595",
+     "signature": "[signature#aaef]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 27274,
+     "following_count": 89,
+     "nickname": "作者0496",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/324ccca1d9",
+       "https://example.invalid/bfa0a684a8",
+       "https://example.invalid/45f5f981ee"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{}",
+     "uid": "7108455443855046110",
+     "signature": "[signature#0045]这是一段用于测试的合成口播文本，"
+    },
+    {
+     "verification_type": 1,
+     "live_status": 0,
+     "room_id": 7432009897232336627,
+     "follower_count": 112792,
+     "following_count": 69,
+     "nickname": "作者7add",
+     "avatar_thumb": {
+      "width": 720,
+      "height": 720,
+      "url_list": [
+       "https://example.invalid/d73fe577f7",
+       "https://example.invalid/ba775d4bd3",
+       "https://example.invalid/7993bfe851"
+      ]
+     },
+     "custom_verify": "",
+     "account_cert_info": "{\"is_biz_account\":1}",
+     "uid": "7567363515026933142",
+     "signature": "[signature#5fdf]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口"
+    }
+   ],
+   "search_id": "fake_d916b6cac45d238fa5cf"
+  }
+ },
+ "meta": {
+  "schema_version": "1"
+ }
+}

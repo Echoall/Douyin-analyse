@@ -1,0 +1,144 @@
+{
+ "ok": true,
+ "data": {
+  "err_no": 0,
+  "err_msg": "success",
+  "log_id": "fake_6ad34b727bb78fa0f972",
+  "data": {
+   "Cursor": 0,
+   "HasMore": false,
+   "ItemIds": [
+    7283238410797652153,
+    7972994135726488503
+   ],
+   "Items": [
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7283238410797652153,
+       "CreateTime": 1779100256,
+       "GroupId": 7283238410797652153,
+       "OpenUserId": "fake_ad2f984ce171ee8442ed",
+       "Desc": "[Desc#d252]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是",
+       "Caption": "[Caption#b269]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作",
+       "ItemTitle": "[ItemTitle#4a94]这是一段用于测试的合成口播文"
+      },
+      "MarkerInfo": {
+       "IsCollected": true
+      },
+      "StatusInfo": {
+       "IsUserDigged": false
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/85e097bcce"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 540,
+        "Height": 720,
+        "Uri": "fake_d432365d118e92b9ee79",
+        "UrlList": [
+         "https://example.invalid/658e35aff6",
+         "https://example.invalid/71d3d4d2cd",
+         "https://example.invalid/fa1480e87b"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 2397,
+       "DiggCountI64": 439210,
+       "ShareCountI64": 54607,
+       "CollectCount": 403544
+      }
+     },
+     "RelatedUserInfo": {
+      "7922464598934011295.4b2633": {
+       "BaseInfo": {
+        "OpenId": "fake_ad2f984ce171ee8442ed",
+        "ShortId": 7100393351609310859,
+        "Nickname": "作者7508",
+        "Signature": "[Signature#904c]这是一段",
+        "UniqueId": "7009983477515052517"
+       }
+      },
+      "7283238410797652153.434169": {
+       "BaseInfo": {
+        "OpenId": "fake_ad2f984ce171ee8442ed",
+        "ShortId": 7100393351609310859,
+        "Nickname": "作者7508",
+        "Signature": "[Signature#904c]这是一段",
+        "UniqueId": "7009983477515052517"
+       }
+      }
+     }
+    },
+    {
+     "ItemInfo": {
+      "BaseInfo": {
+       "Id": 7972994135726488503,
+       "CreateTime": 1782293143,
+       "GroupId": 7972994135726488503,
+       "OpenUserId": "fake_1c4e36cb1ebcd1dd38b6",
+       "Desc": "[Desc#8bf2]这是一段用于测试的合成口播文本，内容与任何真实作品",
+       "Caption": "[Caption#8bf2]这是一段用于测试的合成口播文本，内容与任何真",
+       "ItemTitle": ""
+      },
+      "MarkerInfo": {
+       "IsCollected": true
+      },
+      "StatusInfo": {
+       "IsUserDigged": false
+      },
+      "ShareInfo": {
+       "Url": "https://example.invalid/fb5da01305"
+      },
+      "VideoInfo": {
+       "Cover": {
+        "Width": 720,
+        "Height": 540,
+        "Uri": "fake_551db77672caf7af9cfc",
+        "UrlList": [
+         "https://example.invalid/0c7070efbc",
+         "https://example.invalid/fb34ad7703",
+         "https://example.invalid/a7734b525b"
+        ]
+       }
+      },
+      "StatisticsInfo": {
+       "CommentCountI64": 3841,
+       "DiggCountI64": 453995,
+       "ShareCountI64": 97877,
+       "CollectCount": 50061
+      }
+     },
+     "RelatedUserInfo": {
+      "7972994135726488503.ac55cb": {
+       "BaseInfo": {
+        "OpenId": "fake_1c4e36cb1ebcd1dd38b6",
+        "ShortId": 7523027475303898389,
+        "Nickname": "作者fe62",
+        "Signature": "[Signature#e626]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无",
+        "UniqueId": "7523027475303898389"
+       }
+      },
+      "7598231170968062343.26c82a": {
+       "BaseInfo": {
+        "OpenId": "fake_1c4e36cb1ebcd1dd38b6",
+        "ShortId": 7523027475303898389,
+        "Nickname": "作者fe62",
+        "Signature": "[Signature#e626]这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无关。这是一段用于测试的合成口播文本，内容与任何真实作品无",
+        "UniqueId": "7523027475303898389"
+       }
+      }
+     }
+    }
+   ],
+   "FilterReason": {
+    "7516924108317882151": "block_douyin_connector_privacy_video"
+   }
+  }
+ },
+ "meta": {
+  "schema_version": "1"
+ }
+}
