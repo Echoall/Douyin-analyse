@@ -1,6 +1,6 @@
 # M3 验收记录 · 真实联调与部署
 
-- 验收人：Manager；日期：2026-12-04；分支：`gpt/m3` @ 26edfe2；结论：**部署完成；真实 LLM 待 DeepSeek key**。
+- 验收人：Manager；日期：2026-12-04；分支：`gpt/m3` @ 26edfe2；结论：**通过（DONE）**。
 
 ## 代码
 - `pytest -q`：28 passed；`bash -n deploy/install.sh` 通过。
@@ -24,3 +24,9 @@
 ## 待办
 - 🖐 用户提供 DeepSeek key → Manager 写入配置，核实模型名 / `thinking` 参数 / usage 字段，重试当天任务。
 - 🖐 用户手机装 Tailscale，打开 `http://claude-vps.taild2f370.ts.net:8787` 验收体验。
+
+## 真实 LLM 核实（key 到位后）
+- `/models` 返回 `deepseek-flash`、`deepseek-v4-pro`；配置的模型名有效。
+- 按客户端的请求形状（`thinking: disabled` + `response_format: json_object`）实测通过；usage 含 `prompt_tokens`、`completion_tokens`、`prompt_cache_hit_tokens`，与客户端解析一致。
+- 重跑当天任务：27 秒，10/10 卡片 `ok`，10 次调用共 17,364 输入 / 2,516 输出 tokens，**¥0.0526**（约 ¥0.005/张，月成本约 ¥1.6）。
+- 质量观察（进入 M4 调优）：10 张中 2 张面向小学家长，与"高中学习号"定位偏离（相关度 2）。M4 计划：收紧 `account_profile`（明确高中生本人、排除小学/家长向），并让相关度参与排序。
