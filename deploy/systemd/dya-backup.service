@@ -1,0 +1,9 @@
+[Unit]
+Description=Create an online SQLite backup of Douyin research data
+
+[Service]
+Type=oneshot
+WorkingDirectory=@CHECKOUT@
+ExecStart=:@PYTHON@ -m dya.db.backup
+TimeoutStartSec=180
+UMask=0077

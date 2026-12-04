@@ -1,0 +1,14 @@
+[Unit]
+Description=Douyin research briefs web app
+After=network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=@CHECKOUT@
+ExecStart=:@PYTHON@ -m dya.web.serve
+Restart=always
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=default.target
