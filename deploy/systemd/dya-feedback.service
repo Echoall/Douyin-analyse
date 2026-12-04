@@ -1,0 +1,9 @@
+[Unit]
+Description=Process Douyin-analyse feedback tickets (hourly, headless Manager)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@CHECKOUT@
+ExecStart=/usr/bin/env bash @CHECKOUT@/deploy/feedback-worker.sh
+TimeoutStartSec=55min
+UMask=0077

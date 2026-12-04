@@ -76,14 +76,15 @@ def act(repo, ident, action, note=None):
             card = card_data(row["card"], {})
             db.execute(
                 """INSERT INTO kb_cards(video_id, brief_item_id, hook_type, angle, beats, pain_point,
-                   takeaways, tags, note, created_ts, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 0)
+                   takeaways, tags, note, created_ts, deleted, card) VALUES (?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, 0, ?)
                    ON CONFLICT(video_id) DO UPDATE SET brief_item_id=excluded.brief_item_id,
                    hook_type=excluded.hook_type, angle=excluded.angle, beats=excluded.beats,
-                   pain_point=excluded.pain_point, takeaways=excluded.takeaways, note=excluded.note, deleted=0""",
+                   pain_point=excluded.pain_point, takeaways=excluded.takeaways, note=excluded.note,
+                   card=excluded.card, deleted=0""",
                 (
                     row["video_id"], ident, card.get("hook_type"), card.get("angle"),
                     json.dumps(card.get("beats", []), ensure_ascii=False), card.get("pain_point"),
-                    json.dumps(card.get("takeaways", []), ensure_ascii=False), note, now,
+                    json.dumps(card.get("takeaways", []), ensure_ascii=False), note, now, row["card"],
                 ),
             )
         else:
@@ -108,15 +109,17 @@ def library(repo, *, hook="", query="", tag="", ident=None):
         clauses.append(
             """instr(lower(v.title || ' ' || COALESCE(v.text, '') || ' ' ||
                COALESCE(k.angle, '') || ' ' || COALESCE(k.note, '') || ' ' ||
-               COALESCE(b.card, '') || ' ' || COALESCE(k.tags, '')), lower(?)) > 0"""
+               COALESCE(b.card, k.card, '') || ' ' || COALESCE(k.tags, '')), lower(?)) > 0"""
         )
         parameters.append(query)
     if tag:
         clauses.append("EXISTS(SELECT 1 FROM json_each(k.tags) WHERE value=?)")
         parameters.append(tag)
     records = repo.db.execute(
-        """SELECT k.*, v.title, v.text, v.raw_json, v.author_name, v.likes, v.collects, v.comments,
-           v.shares, v.publish_ts, b.card, b.card_status, b.score_detail
+        """SELECT k.id, k.video_id, k.brief_item_id, k.hook_type, k.angle, k.beats, k.pain_point,
+           k.takeaways, k.tags, k.note, k.created_ts, k.deleted,
+           v.title, v.text, v.raw_json, v.author_name, v.likes, v.collects, v.comments,
+           v.shares, v.publish_ts, COALESCE(b.card, k.card) AS card, b.card_status, b.score_detail
            FROM kb_cards k JOIN videos v ON v.id=k.video_id
            LEFT JOIN brief_items b ON b.id=k.brief_item_id
            WHERE """ + " AND ".join(clauses) + " ORDER BY k.created_ts DESC, k.id DESC",

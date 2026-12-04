@@ -57,5 +57,5 @@ for template in sorted((checkout / "deploy/systemd").glob("dya-*")):
 PY
 
 systemctl --user daemon-reload
-systemctl --user enable dya-web.service dya-nightly.timer dya-backup.timer
-systemctl --user restart dya-web.service dya-nightly.timer dya-backup.timer
+systemctl --user enable dya-web.service dya-nightly.timer dya-backup.timer dya-feedback.timer
+systemctl --user restart dya-web.service dya-nightly.timer dya-backup.timer dya-feedback.timer

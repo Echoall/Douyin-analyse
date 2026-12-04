@@ -226,3 +226,44 @@ table.week th:last-child, table.week td:last-child { text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* 导航角标 */
+.badge { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; margin-left: 3px; border-radius: 8px; background: var(--accent); color: var(--paper); font-size: 10px; text-align: center; vertical-align: top; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.quote { border-left: 2px solid var(--rule); padding: 2px 0 2px 14px; color: var(--ink2); margin: 4px 0 10px; white-space: pre-wrap; }
+
+/* 找对标 */
+.hunt-form textarea, .feedback-form textarea, .reply-form textarea { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: transparent; color: var(--ink); font: inherit; resize: vertical; outline: none; padding: 6px 0; }
+.hunt-form .btn, .feedback-form .btn { margin-top: 12px; }
+.plan-summary { font: 700 18px/1.5 var(--serif); margin: 0 0 10px; }
+.working { padding-left: 0; animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .45; } }
+.match { color: var(--ink2); }
+.match.m3 { color: var(--accent); }
+.why-match { font-size: 14px; color: var(--ink2); margin: -4px 0 14px; }
+.row-actions { display: flex; gap: 10px; margin-top: 14px; }
+.row-actions form { flex: 1; }
+.row-actions .btn { width: 100%; }
+.hunt > .plain { padding-top: 18px; border-top: 1px solid var(--rule); margin-top: 18px; }
+
+/* 反馈 */
+.kinds { border: 0; padding: 0; margin: 4px 0 6px; display: flex; gap: 18px; }
+.kinds label { cursor: pointer; font-size: 13.5px; color: var(--ink3); }
+.kinds input { position: absolute; opacity: 0; }
+.kinds input:checked + span { color: var(--ink); border-bottom: 1.5px solid var(--ink); }
+.kinds input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.feedback-form .row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.feedback-form .row .aside { flex: 1; }
+.tickets { margin-top: 22px; }
+.ticket { padding: 20px var(--gutter); border-top: 1px solid var(--rule); scroll-margin-top: 56px; }
+.ticket .status { color: var(--ink2); }
+.ticket.s-new .status, .ticket.s-needinfo .status { color: var(--accent); }
+.ticket.s-done .ticket-title, .ticket.s-wontfix .ticket-title { color: var(--ink2); }
+.ticket-title { font: 700 18px/1.45 var(--serif); margin: 0 0 8px; text-wrap: pretty; }
+.msg { margin: 10px 0; }
+.msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.first .msg-body { color: var(--ink2); }
+.msg.manager { border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; }
+.msg.manager h3 { color: var(--accent); margin-top: 0; }
+.msg.user { border-left: 2px solid var(--rule); padding: 2px 0 2px 14px; }
+.reply-form .row { display: flex; justify-content: flex-end; }

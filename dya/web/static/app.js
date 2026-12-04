@@ -52,8 +52,6 @@
         if (ev.target.closest('a,button,summary,textarea,input,form')) return;
         if (!x.classList.contains('acted')) setCur(x);
       });
-      const reopen = $('.reopen', x);
-      if (reopen) reopen.addEventListener('click', () => { x.classList.toggle('open'); reopen.textContent = x.classList.contains('open') ? '收起' : '展开'; });
       const cancel = $('.sheet-cancel', x);
       if (cancel) cancel.addEventListener('click', () => x.classList.remove('sheet'));
     });
@@ -74,6 +72,14 @@
     const toast = $('.toast');
     if (toast) setTimeout(() => toast.classList.add('gone'), 4500);
   }
+
+  // 「展开 / 收起」对今日简报和找对标结果都适用（事件委托，HTMX 换页后仍有效）
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.reopen'); if (!btn) return;
+    const it = btn.closest('.item'); if (!it) return;
+    it.classList.toggle('open');
+    btn.textContent = it.classList.contains('open') ? '收起' : '展开';
+  });
 
   // 记住是哪一条触发了提交，换页后据此跳到下一条
   document.addEventListener('submit', (e) => {

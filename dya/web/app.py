@@ -6,7 +6,7 @@ import re
 import secrets
 import subprocess
 import sys
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -21,7 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 import base64
 import tempfile
 
-from dya import metrics
+from dya import hunt as hunts, metrics, tickets
 from dya.cli.adapter import CliError, RealCli
 from dya.cli.fake import FakeCli
 from dya.pipeline.nightly import needs_scan
@@ -113,8 +113,15 @@ def create_app(config=None, *, fake=False):
             token = f"{seed}.{sign(seed)}"
         now = datetime.now(BEIJING)
         masthead = f"{now.month} 月 {now.day} 日 · 周{'一二三四五六日'[now.weekday()]}"
+        unread = 0
+        try:
+            with closing(connect(config.db_path)) as side:
+                unread = tickets.unread_replies(side)
+        except Exception:  # 角标失败不影响页面
+            unread = 0
         response = templates.TemplateResponse(
-            request=request, name=name, context={"csrf": token, "masthead": masthead, **context}
+            request=request, name=name,
+            context={"csrf": token, "masthead": masthead, "unread": unread, **context},
         )
         if new_cookie:
             response.set_cookie(COOKIE, token, httponly=True, secure=request.url.scheme == "https", samesite="strict")
@@ -335,6 +342,109 @@ def create_app(config=None, *, fake=False):
     def stats(request: Request, repo: Repository = Depends(repository)):
         return page(request, "stats.html", active="stats", data=metrics.week(repo.db, today()),
                     thresholds=metrics.THRESHOLDS)
+
+    # ---------- 找对标 ----------
+    def hunt_rows(db, ident):
+        rows = db.execute(
+            """SELECT r.*, v.title, v.author_name, v.likes, v.collects, v.comments, v.shares, v.publish_ts,
+               v.raw_json, v.author_followers FROM hunt_results r JOIN videos v ON v.id=r.video_id
+               WHERE r.hunt_id=? ORDER BY r.rank""", (ident,)).fetchall()
+        out = []
+        for row in rows:
+            item = decode_item(row)
+            item["matched"] = json.loads(row["matched"] or "[]")
+            out.append(item)
+        return out
+
+    def render_hunt(request, repo, ident=None, error=None, partial=False):
+        db = repo.db
+        history = db.execute("SELECT id, created_ts, query, status FROM hunts ORDER BY id DESC LIMIT 8").fetchall()
+        current = None
+        if ident is None and history:
+            ident = history[0]["id"]
+        if ident is not None:
+            current = db.execute("SELECT * FROM hunts WHERE id=?", (ident,)).fetchone()
+        return page(
+            request, "hunt_panel.html" if partial else "hunt.html", active="hunt", history=history,
+            hunt=current, plan=json.loads(current["plan"]) if current and current["plan"] else None,
+            results=hunt_rows(db, ident) if current else [], error=error,
+        )
+
+    @app.get("/hunt")
+    def hunt_page(request: Request, id: int | None = None, repo: Repository = Depends(repository)):
+        return render_hunt(request, repo, id)
+
+    @app.get("/hunt/{ident}/panel")
+    def hunt_panel(ident: int, request: Request, repo: Repository = Depends(repository)):
+        return render_hunt(request, repo, ident, partial=True)
+
+    @app.post("/hunt")
+    def hunt_create(request: Request, form=Depends(verified_form), repo: Repository = Depends(repository)):
+        query = form.get("query", "")
+        try:
+            ident = hunts.create(repo.db, query if isinstance(query, str) else "")
+        except ValueError as error:
+            return render_hunt(request, repo, error=str(error))
+        args = [sys.executable, "-m", "dya.hunt", "--id", str(ident), "--db", str(config.db_path)]
+        if fake:
+            args.append("--fake")
+        subprocess.Popen(args, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return RedirectResponse(f"/hunt?id={ident}", status_code=303)
+
+    @app.post("/hunt/results/{rid}/{action}")
+    def hunt_result_action(rid: int, action: str, request: Request, form=Depends(verified_form),
+                           repo: Repository = Depends(repository)):
+        if action == "keep":
+            ident = hunts.keep(repo.db, rid)
+        elif action == "skip":
+            with repo.db:
+                repo.db.execute("UPDATE hunt_results SET status='skipped' WHERE id=?", (rid,))
+            row = repo.db.execute("SELECT hunt_id FROM hunt_results WHERE id=?", (rid,)).fetchone()
+            ident = row["hunt_id"] if row else None
+        else:
+            raise HTTPException(404)
+        if ident is None:
+            raise HTTPException(404)
+        if request.headers.get("HX-Request") == "true":
+            return render_hunt(request, repo, ident, partial=True)
+        return RedirectResponse(f"/hunt?id={ident}", status_code=303)
+
+    # ---------- 反馈工单 ----------
+    def render_feedback(request, repo, error=None, opened=None):
+        db = repo.db
+        rows = tickets.listing(db)
+        threads = {row["id"]: tickets.messages(db, row["id"]) for row in rows}
+        response = page(request, "feedback.html", active="feedback", tickets=rows, threads=threads,
+                        kinds=tickets.KINDS, statuses=tickets.STATUSES, error=error, opened=opened)
+        tickets.mark_seen(db)
+        return response
+
+    @app.get("/feedback")
+    def feedback(request: Request, repo: Repository = Depends(repository)):
+        return render_feedback(request, repo)
+
+    @app.post("/feedback")
+    def feedback_create(request: Request, form=Depends(verified_form), repo: Repository = Depends(repository)):
+        text, kind = form.get("text", ""), form.get("kind", "idea")
+        origin_page = urlsplit(request.headers.get("referer", "")).path
+        try:
+            ident = tickets.create(repo.db, text if isinstance(text, str) else "",
+                                   kind if isinstance(kind, str) else "idea", origin_page)
+        except ValueError as error:
+            return render_feedback(request, repo, error=str(error))
+        return RedirectResponse(f"/feedback#t{ident}", status_code=303)
+
+    @app.post("/feedback/{ident}/reply")
+    def feedback_reply(ident: int, request: Request, form=Depends(verified_form),
+                       repo: Repository = Depends(repository)):
+        body = form.get("body", "")
+        try:
+            ok = tickets.add_message(repo.db, ident, "user", body if isinstance(body, str) else "")
+        except ValueError as error:
+            return render_feedback(request, repo, error=str(error), opened=ident)
+        if not ok:
+            raise HTTPException(404)
+        return RedirectResponse(f"/feedback#t{ident}", status_code=303)
 
     @app.get("/healthz")
     def health(repo: Repository = Depends(repository)):
