@@ -18,7 +18,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import base64
+import tempfile
+
 from dya import metrics
+from dya.cli.adapter import CliError, RealCli
+from dya.cli.fake import FakeCli
 from dya.config import load_config
 from dya.db.migrate import connect, migrate
 from dya.db.repo import Repository
@@ -237,6 +242,59 @@ def create_app(config=None, *, fake=False):
             args.append("--fake")
         subprocess.Popen(args, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return RedirectResponse("/runs", status_code=303)
+
+    cli = FakeCli() if fake else RealCli(config.cli_path, limit=1_000_000)
+    qr_name = re.compile(r"douyin-login-\d{1,20}\.png")
+
+    def auth_page(request, **context):
+        response = page(request, "auth.html", active="auth", **context)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def auth_status():
+        try:
+            return cli.run("auth", "status"), None
+        except CliError as error:
+            return {}, error.code
+
+    @app.get("/auth")
+    def auth(request: Request):
+        status, error = auth_status()
+        return auth_page(request, status=status, error=error)
+
+    @app.post("/auth/begin")
+    def auth_begin(request: Request, form=Depends(verified_form)):
+        try:
+            started = cli.run("auth", "login", "--begin")
+        except CliError as error:
+            status, _ = auth_status()
+            return auth_page(request, status=status, error=error.code)
+        qr_data, path = None, Path(str(started.get("qr_image_path") or ""))
+        trusted_dir = path.parent == Path(tempfile.gettempdir()) and qr_name.fullmatch(path.name)
+        if (trusted_dir or (fake and path.name == "qr.png")) and path.is_file() and path.stat().st_size <= 512_000:
+            qr_data = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode()
+        link = str(started.get("verification_url") or "")
+        status, _ = auth_status()
+        return auth_page(
+            request, status=status, error=None, pending=started.get("status") == "pending",
+            qr=qr_data, link=link if link.startswith("https://") else "",
+            expires=str(started.get("expires_at") or "")[:19].replace("T", " "),
+        )
+
+    @app.post("/auth/complete")
+    def auth_complete(request: Request, form=Depends(verified_form)):
+        try:
+            result = cli.run("auth", "login", "--complete")
+            outcome = str(result.get("status") or "")
+        except CliError as error:
+            outcome = error.code
+        status, error = auth_status()
+        return auth_page(request, status=status, error=error, outcome=outcome)
+
+    @app.get("/stats")
+    def stats(request: Request, repo: Repository = Depends(repository)):
+        return page(request, "stats.html", active="stats", data=metrics.week(repo.db, today()),
+                    thresholds=metrics.THRESHOLDS)
 
     @app.get("/healthz")
     def health(repo: Repository = Depends(repository)):

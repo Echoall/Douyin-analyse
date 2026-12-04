@@ -20,7 +20,8 @@ INTEGER_OPTIONS = {"--count", "--min-time", "--max-time", "--publish-time", "--s
 
 
 def check(args: Sequence[str]) -> None:
-    if tuple(args) in {("auth", "status"), ("--version",)}:
+    if tuple(args) in {("auth", "status"), ("--version",),
+                       ("auth", "login", "--begin"), ("auth", "login", "--complete")}:
         return
     command, tail = tuple(args[:2]), args[2:]
     allowed = OPTIONS.get(command, set())

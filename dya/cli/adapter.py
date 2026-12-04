@@ -41,7 +41,7 @@ def unpack(response: dict, args: tuple[str, ...], returncode: int = 0) -> dict:
             error.get("log_id") or envelope.get("log_id") or "",
             bool(error.get("retryable")),
         )
-    if args == ("auth", "status"):
+    if args[:1] == ("auth",):
         return envelope
     body = envelope.get("data")
     if not isinstance(body, dict):
