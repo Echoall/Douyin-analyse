@@ -16,7 +16,7 @@ from dya.llm.client import DeepSeek, FakeLLM
 from dya.models import Author, Candidate, Video
 from dya.scoring import BEIJING, rank_candidates
 from dya.sources.enrich import enrich
-from dya.sources.favorites import collect_favorites, collect_history, collect_likes
+from dya.sources.favorites import collect_favorites, collect_history, collect_recent_likes
 from dya.sources.prefilter import relevant
 
 
@@ -47,26 +47,21 @@ def collect(repo, cli, day, keywords, llm=None, profile=""):
     else:
         notes.extend(saved.get("favorite_notes", []))
 
-    # CLI 1.0.10（2026-12-04）删除了视频搜索：关键词补充改为「新点赞 + 近一天刷到过」，
+    # CLI 1.0.10（2026-12-04）删除了视频搜索：关键词补充改为「前一天起新点的赞 + 刷到过的」，
     # 再由 AI 按账号定位和关键词粗筛（关键词只用来描述赛道）。
+    since = int((datetime.combine(date.fromisoformat(day), time.min, BEIJING).timestamp() - 86400) * 1000)
     if "like" not in saved:
-        seen = repo.get("likes_seen")
-        likes, found, like_notes, complete = collect_likes(cli, seen)
+        # 点赞是明确的兴趣信号，取近 30 天；presented 去重保证每条只出现一次，旧赞会在几天内逐步消化
+        likes, like_notes = collect_recent_likes(cli, since - 29 * 86400 * 1000)
         notes.extend(like_notes)
-        if complete:
-            with repo.db:
-                repo.put("likes_seen", sorted(set(seen or []) | found))
-            kept, ok = relevant(llm, list(likes.values()), profile, keywords, 10) if likes else ([], True)
-            if ok:
-                saved["like"] = list(map(asdict, kept))
-                notes.append(f"likes_new={len(likes)} kept={len(kept)}")
-            else:
-                failed = True
-                notes.append("like_prefilter: incomplete")
+        kept, ok = relevant(llm, list(likes.values()), profile, keywords, 10) if likes else ([], True)
+        if ok:
+            saved["like"] = list(map(asdict, kept))
+            notes.append(f"like_kept={len(kept)}")
         else:
             failed = True
+            notes.append("like_prefilter: incomplete")
     if "history" not in saved:
-        since = int((datetime.combine(date.fromisoformat(day), time.min, BEIJING).timestamp() - 86400) * 1000)
         history, history_notes = collect_history(cli, since)
         notes.extend(history_notes)
         kept, ok = relevant(llm, list(history.values()), profile, keywords, 15) if history else ([], True)
