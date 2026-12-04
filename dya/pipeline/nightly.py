@@ -208,7 +208,7 @@ def ensure_auth(cli):
         raise CliError("AUTH_REQUIRED")
     if not auth.get("logged_in"):
         # 令牌过期：用一次最便宜的只读调用触发续期；续期失败时 CLI 返回 AUTH_REQUIRED 等错误码
-        cli.run("user", "follower-count")
+        cli.run("user", "favorites", "--count", "1")  # follower-count 已于 2026-12-05 下线
 
 
 def run_nightly(repo, cli, llm, config, run_date):
@@ -238,12 +238,15 @@ def run_nightly(repo, cli, llm, config, run_date):
     if enriched is not None and [entry["video"]["id"] for entry in enriched] == ids:
         candidates = [restore_candidate(entry) for entry in enriched]
         enrichment_notes = []
+        enrichment_errors = []
     else:
         enrichment_notes = enrich(cli, repo, candidates)
         with repo.db:
-            if not enrichment_notes:
+            # 「只能查自己的视频」等永久限制不是失败：照常缓存，不让 run 变 partial、不触发重试
+            if not [n for n in enrichment_notes if not n.startswith("text_restricted=")]:
                 repo.put(key, list(map(asdict, candidates)))
     notes.extend(enrichment_notes)
+    enrichment_errors = [n for n in enrichment_notes if not n.startswith("text_restricted=")]
 
     retained_cards = {}
     for row in repo.items(day):
@@ -256,7 +259,7 @@ def run_nightly(repo, cli, llm, config, run_date):
 
     with repo.db:
         removed = removed_in(notes)
-        errors = sources_failed or bool(enrichment_notes) or cards_failed or removed
+        errors = sources_failed or bool(enrichment_errors) or cards_failed or removed
         status = "partial" if errors else "ok"
         repo.finish(day, status, len(candidates), len(repo.items(day)), notes, removed)
     return repo.run(day)

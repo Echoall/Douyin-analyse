@@ -128,7 +128,7 @@ def test_expired_access_token_refreshes_instead_of_failing(tmp_path):
         migrate(db)
         run = run_nightly(Repository(db), cli, FakeLLM(), cfg, DAY)
     assert run["status"] == "ok" and run["error"] is None
-    assert ("user", "follower-count") in cli.calls  # 用只读调用触发续期
+    assert ("user", "favorites", "--count", "1") in cli.calls  # 用只读调用触发续期
 
 
 def test_missing_credentials_fail_fast_without_business_calls(tmp_path):

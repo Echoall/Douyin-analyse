@@ -104,3 +104,47 @@ def test_nightly_uses_inclusive_beijing_cutoffs_for_likes_and_history():
     assert {item.video.id: item.source for item in selected} == {
         "1": "like", "2": "like", "4": "history", "5": "history",
     }
+
+
+def test_text_restriction_is_permanent_not_failure():
+    """2026-12-05：video text 对别人的作品返回 28001007；不能让每晚任务变 partial 并反复重试。"""
+    from dataclasses import replace
+    from datetime import date
+    from dya.cli.adapter import CliError
+    from dya.cli.fake import FakeCli
+    from dya.config import Config
+    from dya.db.migrate import connect, migrate
+    from dya.db.repo import Repository
+    from dya.llm.client import FakeLLM
+    from dya.pipeline.nightly import run_nightly
+
+    class Restricted(FakeCli):
+        text_calls = 0
+
+        def run(self, *args):
+            if args[:2] == ("video", "text"):
+                Restricted.text_calls += 1
+                raise CliError("API_ERROR_28001007")
+            if args[:2] == ("video", "get"):
+                raise AssertionError("video get 已下线，不应再调用")
+            return super().run(*args)
+
+    cli = Restricted()
+    db = connect(":memory:")
+    migrate(db)
+    run = run_nightly(Repository(db), cli, FakeLLM(), replace(Config(), daily_limit=3), date(2026, 12, 5))
+    assert run["status"] == "ok", run["log"]
+    assert "text_restricted=API_ERROR_28001007" in run["log"]
+    assert Restricted.text_calls == 1  # 第一次受限后不再调用
+    calls = len(cli.calls)
+    assert run_nightly(Repository(db), cli, FakeLLM(), replace(Config(), daily_limit=3), date(2026, 12, 5))["status"] == "ok"
+    assert len(cli.calls) == calls  # 已完成，不重跑
+
+
+def test_api_error_keeps_business_code():
+    from dya.cli.adapter import CliError, unpack
+    import pytest
+    with pytest.raises(CliError) as caught:
+        unpack({"ok": False, "error": {"code": "API_ERROR", "message": "err_no=28001007 message=只能查自己的视频 logid=x"}},
+               ("video", "text"), 1)
+    assert caught.value.code == "API_ERROR_28001007"

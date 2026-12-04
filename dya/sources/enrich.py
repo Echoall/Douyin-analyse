@@ -1,41 +1,38 @@
-import json
 import time
 
 from dya.cli.adapter import CliError
-from dya.cli.shapes import details, text_excerpt
+from dya.cli.shapes import text_excerpt
+
+
+# 2026-12-05 实测（ICD §10）：video get 已下线；video text 对别人的作品返回"只能查自己的视频"。
+# 这两种是永久限制：不算失败、不触发重试，文本退回标题与描述。
+PERMANENT = ("28001056", "28001007")
+
+
+def permanent(error):
+    return any(code in str(error.code) for code in PERMANENT)
 
 
 def enrich(cli, repo, candidates):
     videos = [candidate.video for candidate in candidates]
     notes = []
-    for start in range(0, len(videos), 20):
-        batch = videos[start:start + 20]
-        data = json.dumps({"VideoIds": [int(video.id) for video in batch], "PackLevel": 3})
-        try:
-            records = details(cli.run("video", "get", "--data", data))
-        except CliError as error:
-            notes.append(f"video_get: {error}")
-            continue
-        for video in batch:
-            full = records.get(video.id)
-            if full is None:
-                continue
-            video.title = full.title or video.title
-            video.publish_ts = full.publish_ts or video.publish_ts
-            video.likes = full.likes or video.likes
-            video.comments = full.comments
-            video.shares = full.shares
-            video.collects = full.collects
-            if full.author.nickname:
-                video.author = full.author
-            video.link = full.link or video.link
-
+    restricted = False
     for video in videos:
+        if restricted:
+            video.text_status = "restricted" if not video.text else video.text_status
+            continue
         try:
             full_text = text_excerpt(cli.run("video", "text", "--video-id", video.id))
             video.text = full_text or video.text
             video.text_status = "ok" if video.text else "empty"
         except CliError as error:
+            if permanent(error):
+                restricted = True  # 同一次运行里不再对其他作品调用
+                video.text_status = "restricted"
+                notes_tag = f"text_restricted={error.code}"
+                if notes_tag not in notes:
+                    notes.append(notes_tag)
+                continue
             video.text_status = "ok" if video.text else "error"
             notes.append(f"video_text: {error}")
 
