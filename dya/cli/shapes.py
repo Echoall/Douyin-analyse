@@ -97,28 +97,6 @@ def favorites(payload):
     )
 
 
-def search_videos(payload):
-    if not ({"video_list", "cursor", "has_more", "search_id"} & payload.keys()):
-        raise CliError("CLI_VIDEO_SEARCH_SHAPE")
-    videos = []
-    for item in rows(payload.get("video_list")):
-        ident = video_id(item.get("item_id"))
-        if not ident:
-            continue
-        text = string(item.get("high_quality_text")).strip()
-        videos.append(Video(
-            id=ident,
-            title=string(item.get("title")),
-            publish_ts=count(item.get("create_time")),
-            likes=count(object_value(item.get("statistics")).get("digg_count")),
-            author=Author(nickname=string(item.get("nickname"))),
-            link=string(item.get("link")),
-            text=text,
-            text_status="ok" if text else "empty",
-        ))
-    return videos
-
-
 def details(payload):
     if not ({"VideoInfo", "NotExistVideos"} & payload.keys()):
         raise CliError("CLI_VIDEO_DETAILS_SHAPE")
@@ -132,14 +110,3 @@ def details(payload):
 
 def text_excerpt(payload):
     return string(payload.get("high_quality_text")).strip()
-
-
-def matched_followers(payload, author):
-    if not ({"result", "cursor", "has_more", "search_id"} & payload.keys()):
-        raise CliError("CLI_USER_SEARCH_SHAPE")
-    matches = [
-        count(row.get("follower_count"), None)
-        for row in rows(payload.get("result"))
-        if row.get("nickname") == author.nickname and row.get("signature") == author.signature
-    ]
-    return matches[0] if len(matches) == 1 else None

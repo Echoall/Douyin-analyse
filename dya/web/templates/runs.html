@@ -10,7 +10,12 @@
       <p><a href="/?day={{ run.run_date }}">{{ run.run_date }}</a>
         <span class="status s-{{ run.status }}">{{ {'ok':'成功','partial':'部分完成','running':'运行中','failed':'失败'}.get(run.status, run.status) }}</span></p>
       <p class="num aside">候选 {{ run.n_candidates }} · 入选 {{ run.n_selected }} · 模型 ¥{{ '%.4f' | format(run.cost_cny or 0) }}</p>
-      {% if run.error %}<p class="risk">{% if run.error == 'AUTH_REQUIRED' %}抖音登录失效，<a href="/auth">去重新扫码</a>{% else %}{{ run.error }}{% endif %}</p>{% endif %}
+      {% if run.cli_version %}<p class="num aside">CLI 版本 {{ '未知' if run.cli_version == 'unknown' else run.cli_version }}</p>{% endif %}
+      {% if run.error %}<p class="risk">
+        {% if run.error == 'AUTH_REQUIRED' %}抖音登录失效，<a href="/auth">去重新扫码</a>
+        {% elif run.removed_command %}抖音 CLI 升级后删除了 {{ run.removed_command }} 命令。
+        {% else %}{{ run.error }}{% endif %}
+      </p>{% endif %}
       {% if run.log %}<details class="structure"><summary>运行详情</summary><pre>{{ run.log }}</pre></details>{% endif %}
       {% if run.run_date == day and run.status in ('failed', 'partial', 'running') %}
         <form method="post" action="/runs/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linklike strong">现在重试</button></form>

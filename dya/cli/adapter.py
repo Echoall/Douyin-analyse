@@ -8,9 +8,16 @@ from typing import Protocol
 from dya.cli.allowlist import check
 
 
+REMOVED_PREFIX = "CLI_COMMAND_REMOVED:"
+REMOVED_CODE = re.compile(r"CLI_COMMAND_REMOVED:[a-z-]+(?: [a-z-]+)?")
+UNKNOWN_COMMAND = re.compile(r"^(?:error:\s*)?unknown command\b", re.IGNORECASE | re.MULTILINE)
+
+
 class CliError(RuntimeError):
     def __init__(self, code: str, log_id: str = "", retryable: bool = False):
-        self.code = self._safe(code, "CLI_ERROR")
+        self.code = code if isinstance(code, str) and len(code) <= 96 and REMOVED_CODE.fullmatch(code) else (
+            self._safe(code, "CLI_ERROR")
+        )
         self.log_id = self._safe(log_id, "")
         self.retryable = retryable
         super().__init__(f"{self.code} [{self.log_id}]" if self.log_id else self.code)
@@ -25,6 +32,14 @@ class CliAdapter(Protocol):
     def run(self, *args: str) -> dict: ...
 
 
+def removed_command(args):
+    return CliError(REMOVED_PREFIX + " ".join(args[:2]))
+
+
+def unknown_command(*messages):
+    return any(isinstance(message, str) and UNKNOWN_COMMAND.search(message) for message in messages)
+
+
 def unpack(response: dict, args: tuple[str, ...], returncode: int = 0) -> dict:
     if not isinstance(response, dict):
         raise CliError("CLI_INVALID_JSON")
@@ -36,6 +51,8 @@ def unpack(response: dict, args: tuple[str, ...], returncode: int = 0) -> dict:
         error = {}
     business_code = envelope.get("err_no", 0)
     if returncode or response.get("ok") is not True or str(business_code) != "0":
+        if unknown_command(error.get("message"), envelope.get("err_msg")):
+            raise removed_command(args)
         raise CliError(
             error.get("code") or (business_code if business_code else "CLI_ERROR"),
             error.get("log_id") or envelope.get("log_id") or "",
@@ -76,6 +93,8 @@ class RealCli:
             raise CliError("CLI_TIMEOUT", retryable=True) from exc
         except OSError as exc:
             raise CliError("CLI_UNAVAILABLE") from exc
+        if response.returncode and unknown_command(response.stderr, response.stdout):
+            raise removed_command(args)
         if args == ("--version",) and response.returncode == 0:
             return {"version": response.stdout.strip()}
         try:

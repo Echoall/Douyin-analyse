@@ -138,7 +138,7 @@ def test_missing_credentials_fail_fast_without_business_calls(tmp_path):
         migrate(db)
         run = run_nightly(Repository(db), cli, FakeLLM(), cfg, DAY)
     assert run["status"] == "failed" and run["error"] == "AUTH_REQUIRED"
-    assert cli.calls == [("auth", "status")]
+    assert cli.calls == [("--version",), ("auth", "status")]
 
 
 def test_auth_page_does_not_ask_to_rescan_when_token_merely_expired(setup, monkeypatch):

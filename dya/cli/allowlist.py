@@ -16,7 +16,7 @@ OPTIONS = {
     ("video", "text"): {"--video-id"},
 }
 
-INTEGER_OPTIONS = {"--count", "--min-time", "--max-time", "--publish-time", "--sort-type", "--video-id"}
+INTEGER_OPTIONS = {"--count", "--min-time", "--max-time", "--video-id"}
 
 
 def check(args: Sequence[str]) -> None:
@@ -38,8 +38,6 @@ def check(args: Sequence[str]) -> None:
             raise DisallowedCommand("Expected an integer CLI argument")
     if "--video-id" in options and not 0 < int(options["--video-id"]) < 2**63:
         raise DisallowedCommand("Invalid video ID")
-    if command[0] == "search" and "--keyword" not in options:
-        raise DisallowedCommand("Search keyword required")
     if command == ("video", "text") and "--video-id" not in options:
         raise DisallowedCommand("Video ID required")
     if command == ("video", "get"):

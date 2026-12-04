@@ -9,7 +9,7 @@ import pytest
 from dya.cli.adapter import CliError, RealCli, unpack
 from dya.cli.allowlist import DisallowedCommand
 from dya.cli.fake import FakeCli
-from dya.cli.shapes import favorites, matched_followers
+from dya.cli.shapes import favorites
 from dya.config import Config
 from dya.db.migrate import connect, migrate
 from dya.db.repo import Repository
@@ -50,27 +50,17 @@ def test_write_and_unsafe_flags_are_blocked_before_subprocess(monkeypatch, args)
 
 
 def test_wire_errors_do_not_leak_details():
-    fixture = FakeCli().fixtures / "search_users_error.json"
-    response = json.loads(fixture.read_text())
-    response["error"]["details"] = {"secret": "an-example-secret"}
+    response = {"ok": False, "error": {"code": "API_ERROR", "details": {"secret": "an-example-secret"}}}
     with pytest.raises(CliError) as raised:
-        unpack(response, ("search", "users"))
+        unpack(response, ("video", "get"))
     assert "an-example-secret" not in str(raised.value)
 
 
-def test_shapes_use_ids_as_strings_and_require_unique_author_match():
+def test_shapes_use_ids_as_strings():
     fake = FakeCli()
     page = favorites(fake.run("user", "favorites", "--count", "30"))
     assert len(page.ids) >= 2
     assert all(isinstance(ident, str) for ident in page.ids)
-    author = Author("同名", "一样的签名")
-    candidates = {"result": [
-        {"nickname": "同名", "signature": "不同签名", "follower_count": 100000},
-        {"nickname": "同名", "signature": "一样的签名", "follower_count": 42},
-    ]}
-    assert matched_followers(candidates, author) == 42
-    candidates["result"].append(candidates["result"][-1])
-    assert matched_followers(candidates, author) is None
 
 
 def test_scoring_distinguishes_zero_from_unknown_and_prioritizes_favorites():
@@ -146,7 +136,7 @@ def test_schema_failure_degrades_after_retry_and_next_run_recovers(repo):
     recovered, = repo.items(DAY.isoformat())
     assert recovered["id"] == first["id"]
     assert recovered["card_status"] in {"ok", "title_only"}
-    assert fake.count == requests_before_retry + 1
+    assert fake.count == requests_before_retry + 2
 
 
 def test_budget_prevents_http_request(repo):
@@ -216,6 +206,8 @@ def test_relevance_zero_replaces_at_most_five_candidates(repo, rejected, expecte
 def test_unauthorized_session_records_auth_required_before_reading_sources(repo):
     class SignedOut:
         def run(self, *args):
+            if args == ("--version",):
+                return {"version": "fixture"}
             assert args == ("auth", "status")
             return {"logged_in": False, "credential_status": "missing"}
 
