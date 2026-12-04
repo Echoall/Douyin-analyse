@@ -52,6 +52,13 @@ Manager：真实 DeepSeek 调用核实（模型名、`thinking` 参数、usage �
 - 反馈工单：网页 `/feedback` 提交 / 追问；`dya-feedback.timer` 每小时 :07 检查，有待处理工单才启动无人值守 Claude Code（独立克隆 `~/apps/dya-agent`，手册 `docs/ops/FEEDBACK-AGENT.md`），处理后在工单下回复。端到端自检通过。
 - **平台变化**：抖音 CLI 12-04 22:46 自动升级到 1.0.10，视频搜索 / 用户搜索 / 发布 / 发评论全部下线（ICD §9）。每晚关键词补充改为「近 30 天点赞 + 近一天刷到 + AI 粗筛」。
 
+## M3.8 巩固与清理（GPT，分支 `gpt/m3.8`）— DOING
+- [ ] T1 文档对齐（README / AGENTS / SPEC）
+- [ ] T2 清理 search 相关死代码与 fixture
+- [ ] T3 补测试：hunt 视频池、粗筛失败、来源时间窗、Secure cookie
+- [ ] T4 CLI 体检：记录版本；命令被删时报 CLI_COMMAND_REMOVED 并在 /runs 说明
+- [ ] T5 reports/M3.8.md
+
 ## 决策记录
 - 2026-12-04 用户授权 Manager 全权决策；只在重要节点打扰用户。
 - 2026-12-04 用户要求改为公网访问：Tailscale 停用；网页只监听 127.0.0.1，经 Cloudflare Tunnel（quick tunnel，HTTPS，无入站端口）公开；全站密码登录 + 限速锁定 + 安全响应头。已知限制：quick tunnel 网址在隧道进程重启（如 VPS 重启）后会变，稳定网址需要域名（可选 DuckDNS 或自有域名 + 命名隧道）。

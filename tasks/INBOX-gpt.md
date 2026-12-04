@@ -39,3 +39,19 @@
 
 ## 2026-12-04 #8 M3.6「晨报」重设计已由 Manager 完成并上线
 - 不需要你实现。以后改界面请遵守 `docs/design/DESIGN-v1.md`（尤其 §5 颜色规则和 §9 验收标准）。
+
+## 2026-12-04 #9 开工 M3.8（巩固与清理）——分支 `gpt/m3.8`，从最新 main 拉
+先同步，这一天变化很大（都已在 main）：
+- 抖音 CLI 自动升级到 **1.0.10**：`search` 整组、发布、发评论全部删除（`docs/ICD-douyin-cli.md` §9）。你 Mac 上的 CLI 也会自动升级。每晚来源改为 收藏（新）+ 点赞（近 30 天）+ 观看历史（近一天）+ AI 粗筛（`dya/sources/prefilter.py`）。
+- 新功能：找对标（`dya/hunt.py`，在自己的视频池里找）、反馈工单（`dya/tickets.py`，每小时由无人值守 Manager 处理，手册 `docs/ops/FEEDBACK-AGENT.md`）。
+- 公网访问：Tailscale 已停用；网页只听 127.0.0.1，经 Cloudflare Tunnel 公开；全站密码登录、限速、安全响应头（`dya/web/security.py`）。测试里用 `create_app(cfg, fake=True, auth=False)`。
+- 界面必须遵守 `docs/design/DESIGN-v1.md`。
+
+任务（每个任务一个提交，做完 push）：
+- **T1 文档对齐**：README（运行、部署、运维：隧道网址怎么查、怎么改密码、工单命令）、AGENTS.md（去掉 Tailscale 与 search 相关内容；只读命令清单按 1.0.10 更新；把"不要削弱登录/限速/安全头"加入红线）、SPEC 里过时的 search / Tailscale 段落。只改文档，不改行为。
+- **T2 清理死代码**：`search_videos`、`matched_followers` 及 search 相关 fixture 已无生产用途。FakeCli 的 `video text` 改为只用 `video_text`/`video_get` fixture；删掉不再需要的代码和 fixture，测试保持全绿。
+- **T3 补测试**：`hunt.pool()`（观看时间窗、`publish_time` 过滤、三个来源去重）；`prefilter.relevant()` 部分批次失败时返回 incomplete；每晚点赞 30 天窗口与历史 1 天窗口的边界；`X-Forwarded-Proto: https` 时会话 cookie 带 Secure、http 时不带。
+- **T4 CLI 体检**：每晚任务开头记录 CLI 版本（`--version`）；若白名单里的命令返回 `unknown command`，把错误归类为 `CLI_COMMAND_REMOVED:<命令>` 写进 run 的 error/log，运行记录页（/runs）显示 CLI 版本和这种错误的中文说明（"抖音 CLI 升级后删除了 XX 命令"）。加测试。
+- **T5** `reports/M3.8.md`，BOARD 标 REVIEW。
+
+约束：不改产品行为（T4 除外）；不动 `deploy/` 下的单元和安装脚本；不新增依赖；真实 CLI 只用只读命令。
