@@ -7,19 +7,19 @@
       <h3>AI 的理解</h3>
       <p class="plan-summary">{{ plan.summary }}</p>
       <dl class="facts">
-        <dt>搜索词</dt><dd>{{ plan.keywords | join('、') }}</dd>
-        <dt>范围</dt><dd>{{ {0:'不限时间',1:'近一天',7:'近一周',180:'近半年'}[plan.publish_time] }} · {{ {'likes':'按点赞','newest':'按最新','relevance':'综合排序'}[plan.sort] }}</dd>
+        <dt>关键词</dt><dd>{{ plan.keywords | join('、') }}</dd>
+        <dt>发布时间</dt><dd>{{ {0:'不限',1:'近一天',7:'近一周',180:'近半年'}[plan.publish_time] }}</dd>
         {% if plan.must %}<dt>必须</dt><dd>{{ plan.must | join('；') }}</dd>{% endif %}
         {% if plan.avoid %}<dt>排除</dt><dd>{{ plan.avoid | join('；') }}</dd>{% endif %}
         {% if plan.signals %}<dt>看重</dt><dd>{{ plan.signals | join('；') }}</dd>{% endif %}
       </dl>
     {% endif %}
     {% if hunt.status in ('queued', 'running') %}
-      <p class="lede working" role="status">{{ '正在理解你的描述…' if not plan else '正在抖音里搜、逐条判断匹配度…' }}（页面会自动刷新）</p>
+      <p class="lede working" role="status">{{ '正在理解你的描述…' if not plan else '正在你的视频池里逐条判断匹配度…' }}（页面会自动刷新）</p>
     {% elif hunt.status == 'failed' %}
-      <p class="risk" role="alert">没找完：{{ {'NO_CANDIDATES':'这些搜索词没有搜到作品，换个说法再试','LLM_BUDGET_EXHAUSTED':'今天的模型预算用完了，可以在设置里调高或明天再试'}.get(hunt.error, hunt.error) }}</p>
+      <p class="risk" role="alert">没找完：{{ {'NO_CANDIDATES':'没有取到你的观看、点赞、收藏记录，稍后再试','NO_MATCH':'你最近 7 天刷到、点赞、收藏的视频里，没有符合这个描述的。平时刷到相关的点个赞，这里就能找到','LLM_BUDGET_EXHAUSTED':'今天的模型预算用完了，可以在设置里调高或明天再试'}.get(hunt.error, hunt.error) }}</p>
     {% else %}
-      <p class="lede">找到 {{ results | length }} 条匹配的作品{% if hunt.cost_cny %}，模型花费 ¥{{ '%.3f' | format(hunt.cost_cny) }}{% endif %}。值得学的点「入库」，会打上「找对标」标签放进结构库。</p>
+      <p class="lede">在你的视频池里找到 {{ results | length }} 条匹配的作品{% if hunt.cost_cny %}，模型花费 ¥{{ '%.3f' | format(hunt.cost_cny) }}{% endif %}。值得学的点「入库」，会打上「找对标」标签放进结构库。</p>
     {% endif %}
   </div>
   {% for item in results %}

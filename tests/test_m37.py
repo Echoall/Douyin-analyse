@@ -133,5 +133,5 @@ def test_hunt_plan_validation_rejects_junk():
         hunt.validate_plan(json.dumps({"keywords": ["只有一个"]}))
     plan = hunt.validate_plan(json.dumps({"keywords": ["错题本", "-yes", "错题本", "提分"], "publish_time": 99,
                                           "sort": "weird", "must": "不是数组"}))
-    assert plan["keywords"] == ["错题本", "提分"] and plan["publish_time"] == 180 and plan["sort"] == "likes"
+    assert plan["keywords"] == ["错题本", "提分"] and plan["publish_time"] == 0 and plan["sort"] == "likes"
     assert plan["must"] == []

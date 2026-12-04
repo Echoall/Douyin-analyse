@@ -14,15 +14,24 @@ def collect_likes(cli, previously_seen):
 
 def collect_history(cli, since_ms, pages=4):
     """观看历史：只要 since_ms 之后看过的作品。返回 (候选, 备注)。"""
+    return collect_recent(cli, ("history", "video"), "history", since_ms, pages)
+
+
+def collect_recent_likes(cli, since_ms, pages=3):
+    """点赞：只要 since_ms 之后点的赞（按 ItemTimeMap 的点赞时间）。"""
+    return collect_recent(cli, ("user", "likes"), "like", since_ms, pages)
+
+
+def collect_recent(cli, command, source, since_ms, pages):
     candidates, notes, cursor = {}, [], ""
     for _ in range(pages):
-        args = ["history", "video", "--count", "30"]
+        args = [*command, "--count", "30"]
         if cursor:
             args.extend(["--max-time", cursor])
         try:
             page = favorites(cli.run(*args))
         except CliError as error:
-            notes.append(f"history: {error}")
+            notes.append(f"{source}: {error}")
             break
         times = page.times or {}
         oldest = None
@@ -31,13 +40,13 @@ def collect_history(cli, since_ms, pages=4):
             if watched is not None:
                 oldest = watched if oldest is None else min(oldest, watched)
             if watched is None or watched >= since_ms:
-                candidates.setdefault(video.id, Candidate(video, "history"))
+                candidates.setdefault(video.id, Candidate(video, source))
         if not page.has_more or (oldest is not None and oldest < since_ms):
             break
         if not page.cursor or not page.cursor.isdigit() or page.cursor == cursor:
             break
         cursor = page.cursor
-    notes.append(f"history={len(candidates)}")
+    notes.append(f"{source}={len(candidates)}")
     return candidates, notes
 
 
