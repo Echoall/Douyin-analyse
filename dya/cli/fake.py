@@ -3,7 +3,6 @@ from pathlib import Path
 
 from dya.cli.adapter import unpack
 from dya.cli.allowlist import check
-from dya.cli.shapes import details, search_videos
 
 
 class FakeCli:
@@ -48,11 +47,6 @@ class FakeCli:
                 "NotExistVideos": sorted(wanted - available.keys()),
             }
         if command == ("video", "text"):
-            searchable = self.fixture("search_video", "search", "video")
-            text_by_id = {video.id: video.text for video in search_videos(searchable)}
-            known = details(self.fixture("video_get", "video", "get"))
-            ident = opts["--video-id"]
-            if ident in known:
-                return {**content}
-            return {"high_quality_text": text_by_id.get(ident, "")}
+            known = self.fixture("video_get", "video", "get").get("VideoInfo", {})
+            return content if opts["--video-id"] in known else {"high_quality_text": ""}
         return content

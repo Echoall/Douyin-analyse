@@ -2,7 +2,7 @@ import json
 import time
 
 from dya.cli.adapter import CliError
-from dya.cli.shapes import details, matched_followers, text_excerpt
+from dya.cli.shapes import details, text_excerpt
 
 
 def enrich(cli, repo, candidates):
