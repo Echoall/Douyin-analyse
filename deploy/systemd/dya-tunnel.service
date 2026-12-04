@@ -1,0 +1,13 @@
+[Unit]
+Description=Public HTTPS access via Cloudflare Tunnel (no inbound ports opened)
+After=network-online.target dya-web.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/opt/cloudflared/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8787
+Restart=always
+RestartSec=10
+UMask=0077
+
+[Install]
+WantedBy=default.target

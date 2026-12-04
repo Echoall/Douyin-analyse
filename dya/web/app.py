@@ -10,14 +10,15 @@ from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import asyncio
 import base64
 import tempfile
 
@@ -31,6 +32,7 @@ from dya.db.repo import Repository
 from dya.llm.card import HOOKS
 from dya.scoring import BEIJING
 from dya.web.data import act, decode_item, library, undo
+from dya.web import security
 
 
 WEB_ROOT = Path(__file__).parent
@@ -51,9 +53,12 @@ def origin(value):
         return None
 
 
-def create_app(config=None, *, fake=False):
+def create_app(config=None, *, fake=False, auth=True):
     config = config or load_config()
     secret = config.web_secret.encode() or secrets.token_bytes(32)
+    require_login = auth  # 下面有同名的 /auth 路由函数，先存下来避免被覆盖
+    sessions = security.Sessions(secret, config.session_days, config.web_password_hash)
+    throttle = security.Throttle()
     templates = Jinja2Templates(directory=WEB_ROOT / "templates")
 
     def wan(value):
@@ -84,6 +89,24 @@ def create_app(config=None, *, fake=False):
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        path = request.url.path
+        public = any(path == p or path.startswith(p) for p in security.PUBLIC_PATHS)
+        if require_login and not public and not sessions.valid(request.cookies.get(security.SESSION_COOKIE, "")):
+            if request.method == "GET":
+                target = path + (f"?{request.url.query}" if request.url.query else "")
+                response = RedirectResponse(f"/login?next={quote(target)}", status_code=303)
+            else:
+                response = HTMLResponse("请先登录", status_code=401)
+        else:
+            response = await call_next(request)
+        for name, value in security.security_headers(request.url.scheme == "https").items():
+            response.headers.setdefault(name, value)
+        if not public:
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts), www_redirect=False)
     app.mount("/static", StaticFiles(directory=WEB_ROOT / "static"), name="static")
 
@@ -444,6 +467,42 @@ def create_app(config=None, *, fake=False):
         if not ok:
             raise HTTPException(404)
         return RedirectResponse(f"/feedback#t{ident}", status_code=303)
+
+    # ---------- 登录 ----------
+    def safe_next(value):
+        value = value if isinstance(value, str) else "/"
+        return value if value.startswith("/") and not value.startswith("//") and "\\" not in value else "/"
+
+    @app.get("/login")
+    def login_page(request: Request, next: str = "/"):
+        return page(request, "login.html", active="", next=safe_next(next), error=None,
+                    configured=bool(config.web_password_hash))
+
+    @app.post("/login")
+    async def login(request: Request, form=Depends(verified_form)):
+        ip = request.client.host if request.client else "?"
+        target = safe_next(form.get("next", "/"))
+        if not config.web_password_hash:
+            return page(request, "login.html", active="", next=target, error="还没有设置密码。", configured=False)
+        password = form.get("password", "")
+        if throttle.blocked(ip):
+            return page(request, "login.html", active="", next=target, configured=True,
+                        error="尝试次数太多，已暂时锁定，请 15 分钟后再试。")
+        if not isinstance(password, str) or not security.verify_password(password, config.web_password_hash):
+            throttle.fail(ip)
+            await asyncio.sleep(1)
+            return page(request, "login.html", active="", next=target, configured=True, error="密码不对。")
+        throttle.success(ip)
+        response = RedirectResponse(target, status_code=303)
+        response.set_cookie(security.SESSION_COOKIE, sessions.issue(), max_age=config.session_days * 86400,
+                            httponly=True, secure=request.url.scheme == "https", samesite="lax", path="/")
+        return response
+
+    @app.post("/logout")
+    def logout(form=Depends(verified_form)):
+        response = RedirectResponse("/login", status_code=303)
+        response.delete_cookie(security.SESSION_COOKIE, path="/")
+        return response
 
     @app.get("/healthz")
     def health(repo: Repository = Depends(repository)):

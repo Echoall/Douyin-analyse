@@ -31,7 +31,7 @@ def cfg(tmp_path, monkeypatch):
 @pytest.fixture
 def client(cfg, monkeypatch):
     monkeypatch.setattr("dya.web.app.subprocess.Popen", lambda *a, **k: None)  # 后台进程在测试里手动跑
-    with TestClient(create_app(cfg, fake=True)) as c:
+    with TestClient(create_app(cfg, fake=True, auth=False)) as c:
         yield c
 
 
