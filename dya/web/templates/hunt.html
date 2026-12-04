@@ -11,11 +11,14 @@
   </form>
   {% if error %}<p class="risk" role="alert">{{ error }}</p>{% endif %}
 </section>
-{% include "hunt_panel.html" %}
 {% if history | length > 1 %}
-<section class="plain">
-  <h3>最近找过</h3>
-  <ul class="links">{% for h in history %}<li><a href="/hunt?id={{ h.id }}">{{ h.query[:40] }}{{ '…' if h.query | length > 40 else '' }}</a> <span class="aside">{{ h.created_ts | md }} · {{ {'queued':'排队','running':'进行中','ok':'完成','failed':'失败'}[h.status] }}</span></li>{% endfor %}</ul>
+<section class="plain hunt-history">
+  <details>
+    <summary>找过的记录（{{ history | length }} 次）· 点一条只看那一次的结果</summary>
+    <ul class="links">{% for h in history %}<li{% if hunt and h.id == hunt.id %} class="current"{% endif %}><a href="/hunt?id={{ h.id }}"{% if hunt and h.id == hunt.id %} aria-current="page"{% endif %}>{{ h.query[:40] }}{{ '…' if h.query | length > 40 else '' }}</a>
+      <span class="aside">{{ h.created_ts | md }} · {{ {'queued':'排队','running':'进行中','ok':'找到 ' ~ h.found ~ ' 条','failed':'失败'}[h.status] }}{% if h.kept %} · 入库 {{ h.kept }}{% endif %}{% if hunt and h.id == hunt.id %} · 正在看{% endif %}</span></li>{% endfor %}</ul>
+  </details>
 </section>
 {% endif %}
+{% include "hunt_panel.html" %}
 {% endblock %}

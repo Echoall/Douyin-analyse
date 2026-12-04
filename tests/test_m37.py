@@ -135,3 +135,22 @@ def test_hunt_plan_validation_rejects_junk():
                                           "sort": "weird", "must": "不是数组"}))
     assert plan["keywords"] == ["错题本", "提分"] and plan["publish_time"] == 0 and plan["sort"] == "likes"
     assert plan["must"] == []
+
+
+def test_hunt_history_is_separated_and_marks_current(client, cfg):
+    with closing(connect(cfg.db_path)) as db:
+        repo = Repository(db)
+        ids = []
+        for query in ("想找先晒成绩再讲错题整理方法的口播", "想找高三学生自己出镜讲作息的视频"):
+            with db:
+                db.execute("UPDATE hunts SET status='ok' WHERE status IN ('queued','running')")
+            ident = hunt.create(db, query)
+            hunt.run_hunt(repo, FakeCli(), hunt.FakeHuntLLM(), cfg, ident)
+            ids.append(ident)
+    latest = client.get("/hunt")
+    assert "找过的记录（2 次）" in latest.text and "正在看" in latest.text
+    assert latest.text.count('aria-current="page"') == 2  # 顶部导航 + 当前这一次
+    assert "回到最新一次" not in latest.text
+    older = client.get(f"/hunt?id={ids[0]}")
+    assert f'href="/hunt?id={ids[0]}" aria-current="page"' in older.text
+    assert "回到最新一次" in older.text and "找到 " in older.text
