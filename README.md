@@ -10,4 +10,16 @@
 - 入门笔记：[docs/learning/](docs/learning/)
 
 ## 运行方式
-（M1 完成后由执行者补充）
+需要 Python 3.11 或以上。从仓库根目录安装依赖并跑离线样例。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock
+python -m pytest -q
+python -m dya.pipeline.nightly --fake --date 2026-12-05
+```
+
+`--fake` 使用脱敏 CLI 样例和本地模型替身，默认写入与真实模式分开的 `dya-fake.db`。用 `--db PATH` 可指定其他数据库。加 `--dry-run` 可以用内存数据库预览。
+
+真实模式读取 `~/.config/dya/config.toml`，参考 `deploy/config.example.toml`。启动前确认抖音 CLI 已授权，模型密钥放私有配置或 `DEEPSEEK_API_KEY`。

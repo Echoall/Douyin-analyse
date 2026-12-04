@@ -15,3 +15,6 @@ config.toml
 .DS_Store
 # 真实抓取数据永不入库
 tests/fixtures/real/
+*.egg-info/
+build/
+dist/

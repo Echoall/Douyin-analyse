@@ -1,0 +1,259 @@
+import argparse
+import fcntl
+import json
+from contextlib import closing, contextmanager
+from dataclasses import asdict
+from datetime import date, datetime
+from pathlib import Path
+
+from dya.cli.adapter import CliError, RealCli
+from dya.cli.fake import FakeCli
+from dya.config import load_config
+from dya.db.migrate import connect, migrate
+from dya.db.repo import Repository
+from dya.llm.card import generate_card
+from dya.llm.client import DeepSeek, FakeLLM
+from dya.models import Author, Candidate, Video
+from dya.scoring import BEIJING, rank_candidates
+from dya.sources.enrich import enrich
+from dya.sources.favorites import collect_favorites
+from dya.sources.search import keyword_candidates
+
+
+def restore_candidate(record):
+    video = record["video"].copy()
+    video["author"] = Author(**video["author"])
+    return Candidate(Video(**video), record["source"])
+
+
+def collect(repo, cli, day, keywords):
+    key = f"nightly:{day}:sources"
+    saved = repo.get(key, {})
+    notes = []
+    failed = False
+    if "favorite" not in saved:
+        seen = repo.get("favorites_seen")
+        favorites, found, favorite_notes, complete = collect_favorites(cli, seen)
+        notes.extend(favorite_notes)
+        if complete:
+            saved["favorite"] = list(map(asdict, favorites.values()))
+            saved["favorite_notes"] = favorite_notes
+            with repo.db:
+                repo.put("favorites_seen", sorted(set(seen or []) | found))
+                repo.put(key, saved)
+        else:
+            failed = True
+            saved["favorite"] = list(map(asdict, favorites.values()))
+    else:
+        notes.extend(saved.get("favorite_notes", []))
+
+    for keyword in keywords:
+        source = f"keyword:{keyword}"
+        if source in saved:
+            continue
+        try:
+            saved[source] = list(map(asdict, keyword_candidates(cli, keyword)))
+        except CliError as error:
+            failed = True
+            notes.append(f"keyword_search: {error}")
+
+    commit_sources = dict(saved)
+    if "favorite_notes" not in commit_sources:
+        commit_sources.pop("favorite", None)
+    with repo.db:
+        repo.put(key, commit_sources)
+
+    presented = repo.presented(day)
+    candidates = {}
+    for source in ("favorite", *(f"keyword:{keyword}" for keyword in keywords)):
+        for record in saved.get(source, []):
+            candidate = restore_candidate(record)
+            if candidate.video.id not in presented:
+                candidates.setdefault(candidate.video.id, candidate)
+    return list(candidates.values()), notes, failed
+
+
+def build_brief(repo, llm, config, day, ranked):
+    limit = int(repo.get("settings.daily_limit", config.daily_limit))
+    resolved = repo.get(f"nightly:{day}:irrelevant", [])
+    irrelevant = set(resolved)
+    prior = {row["video_id"]: row for row in repo.items(day)}
+    acted = {ident for ident, item in prior.items() if item["status"] != "pending"}
+    ranked = sorted(ranked, key=lambda candidate: candidate.video.id not in acted)
+    notes = []
+    selected_ids = set()
+    failed = False
+    over_budget = False
+    replacements = 0
+
+    for candidate in ranked:
+        if len(selected_ids) >= limit or replacements > 5:
+            break
+        video = candidate.video
+        previous = prior.get(video.id)
+        if video.id in irrelevant:
+            replacements += 1
+            continue
+        if previous and (previous["card_status"] in {"ok", "title_only"} or previous["status"] != "pending"):
+            selected_ids.add(video.id)
+            with repo.db:
+                repo.save_video(video)
+                repo.db.execute(
+                    "UPDATE brief_items SET rank=? WHERE id=?", (len(selected_ids), previous["id"])
+                )
+            continue
+
+        if over_budget:
+            card, card_status, error = None, "over_budget", None
+        else:
+            card, card_status, error = generate_card(llm, video, config.account_profile)
+            over_budget = card_status == "over_budget"
+
+        if card and card.relevance == 0:
+            irrelevant.add(video.id)
+            replacements += 1
+            with repo.db:
+                if previous:
+                    repo.db.execute("DELETE FROM brief_items WHERE id=? AND status='pending'", (previous["id"],))
+                repo.put(f"nightly:{day}:irrelevant", sorted(irrelevant))
+            continue
+
+        if error:
+            failed = True
+            notes.append(f"card: {error}")
+        selected_ids.add(video.id)
+        with repo.db:
+            repo.save_video(video)
+            repo.save_item(day, candidate, len(selected_ids), card, card_status)
+
+    if over_budget:
+        notes.append("LLM_BUDGET_EXHAUSTED")
+    with repo.db:
+        repo.db.executemany(
+            "DELETE FROM brief_items WHERE id=? AND status='pending'",
+            ((item["id"],) for ident, item in prior.items() if ident not in selected_ids),
+        )
+    return notes, failed
+
+
+def run_nightly(repo, cli, llm, config, run_date):
+    day = run_date.isoformat()
+    previous = repo.run(day)
+    if previous and previous["status"] == "ok":
+        return previous
+
+    with repo.db:
+        repo.start(day)
+    try:
+        auth = cli.run("auth", "status")
+        if not auth.get("logged_in") or auth.get("credential_status") in {"missing", "invalid"}:
+            raise CliError("AUTH_REQUIRED")
+    except CliError as error:
+        with repo.db:
+            repo.finish(day, "failed", 0, len(repo.items(day)), [], error.code)
+        return repo.run(day)
+
+    keywords = repo.keywords(config.keywords)
+    candidates, notes, sources_failed = collect(repo, cli, day, keywords)
+    notes.append(f"candidates={len(candidates)}")
+    key = f"nightly:{day}:enriched"
+    enriched = repo.get(key)
+    ids = [candidate.video.id for candidate in candidates]
+    if enriched is not None and [entry["video"]["id"] for entry in enriched] == ids:
+        candidates = [restore_candidate(entry) for entry in enriched]
+        enrichment_notes = []
+    else:
+        enrichment_notes = enrich(cli, repo, candidates)
+        with repo.db:
+            if not enrichment_notes:
+                repo.put(key, list(map(asdict, candidates)))
+    notes.extend(enrichment_notes)
+
+    retained_cards = {}
+    for row in repo.items(day):
+        if row["card"]:
+            retained_cards[row["video_id"]] = json.loads(row["card"]).get("hook_type")
+    ranked = rank_candidates(candidates, run_date, repo.preferences(), retained_cards)
+    card_notes, cards_failed = build_brief(repo, llm, config, day, ranked)
+    notes.extend(card_notes)
+
+    with repo.db:
+        errors = sources_failed or bool(enrichment_notes) or cards_failed
+        status = "partial" if errors else "ok"
+        repo.finish(day, status, len(candidates), len(repo.items(day)), notes)
+    return repo.run(day)
+
+
+@contextmanager
+def run_lock(db_path):
+    lock_path = Path(f"{db_path}.nightly.lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with lock_path.open("a") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def summarize(row):
+    return {
+        "date": row["run_date"], "status": row["status"], "candidates": row["n_candidates"],
+        "selected": row["n_selected"], "cost_cny": row["cost_cny"], "error": row["error"],
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="生成抖音对标简报")
+    parser.add_argument("--date", type=date.fromisoformat, default=datetime.now(BEIJING).date())
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--db", type=Path)
+    parser.add_argument("--fake", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    config = load_config(args.config)
+    db_path = args.db or (config.db_path.with_name("dya-fake.db") if args.fake else config.db_path)
+
+    def execute(db):
+        migrate(db)
+        repo = Repository(db)
+        counter_key = f"cli_billing:{datetime.now(BEIJING).date().isoformat()}"
+
+        def record_call():
+            with repo.db:
+                count = repo.get(counter_key, 0)
+                if count >= 150:
+                    raise CliError("CLI_CALL_LIMIT")
+                repo.put(counter_key, count + 1)
+
+        cli = FakeCli() if args.fake else RealCli(config.cli_path, on_call=record_call)
+        budget = repo.get("settings.budget_cny", str(config.budget_cny))
+        llm = FakeLLM() if args.fake or args.dry_run else DeepSeek(config, repo, args.date.isoformat(), budget)
+        try:
+            return run_nightly(repo, cli, llm, config, args.date)
+        finally:
+            if isinstance(llm, DeepSeek):
+                llm.close()
+
+    try:
+        if args.dry_run:
+            with closing(connect(":memory:")) as preview:
+                if db_path.exists():
+                    from sqlite3 import connect as sqlite_connect
+
+                    with closing(sqlite_connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)) as current:
+                        current.backup(preview)
+                migrate(preview)
+                preview.execute("DELETE FROM runs WHERE run_date=?", (args.date.isoformat(),))
+                preview.commit()
+                row = execute(preview)
+        else:
+            with run_lock(db_path), closing(connect(db_path)) as db:
+                row = execute(db)
+    except BlockingIOError:
+        print(json.dumps({"date": args.date.isoformat(), "status": "busy"}, ensure_ascii=False))
+        return 2
+
+    print(json.dumps({**summarize(row), "dry_run": args.dry_run}, ensure_ascii=False))
+    return int(row["status"] == "failed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
