@@ -1,6 +1,6 @@
 # 技术规格 · v1.0 对标雷达
 
-版本：SPEC v1.0.1（2026-12-04，已按 M0 实测修订）。对应 [PRD-v1](PRD-v1.md)。CLI 字段以 [ICD-douyin-cli](ICD-douyin-cli.md) 为准，解析逻辑集中在 `dya/cli/shapes.py`，测试用 `tests/fixtures/cli/` 的脱敏真实结构。
+版本：SPEC v1.0.2（2026-12-04，按 CLI 1.0.10 与当前部署对齐）。对应 [PRD-v1](PRD-v1.md)。CLI 字段以 [ICD-douyin-cli](ICD-douyin-cli.md) 为准，解析逻辑集中在 `dya/cli/shapes.py`，测试用 `tests/fixtures/cli/` 的脱敏真实结构。
 
 ## 1. 技术选型（ADR 摘要）
 
@@ -10,8 +10,8 @@
 | Web | FastAPI + Jinja2 + HTMX，服务端渲染 | 没有前端构建链；手机端轻；部分刷新足够用 |
 | 存储 | SQLite（WAL 模式），单文件 | 单用户；备份就是拷一个文件 |
 | 依赖管理 | `pyproject.toml` + `requirements.lock`（`pip-compile` 生成），装在 venv 里 | VPS 上没有 uv，也没有 sudo |
-| 定时 | systemd **user** timer：`OnCalendar=*-*-* 03:00:00 Asia/Shanghai` | VPS 时区是 Europe/Berlin，必须显式写时区 |
-| 访问 | 应用只监听 Tailscale IP `100.125.59.79:8787` | 公网网卡上不可达；Tailscale 流量本身已加密 |
+| 定时 | systemd 用户定时器每 15 分钟启动 `nightly --scheduled` | 程序按北京时间和设置决定是否执行 |
+| 访问 | 应用监听 `127.0.0.1:8787`，通过 Cloudflare Tunnel 提供 HTTPS | 公网入口需要密码登录 |
 | 大模型 | DeepSeek，OpenAI 兼容的 `/chat/completions`，JSON 输出 | 便宜；中文好 |
 | 抖音数据 | 调用官方 `douyin-open-cli` 子进程 | 唯一合规的数据通道 |
 
@@ -28,7 +28,7 @@ dya/
   models.py            # dataclass：Video、Author、Candidate、Card、BriefItem…
   sources/
     favorites.py       # F1 增量收藏
-    search.py          # F2 关键词补充
+    prefilter.py       # 结合账号定位和关键词筛选点赞、观看候选
     enrich.py          # video get 和 video text 补全
   scoring.py           # F4 + F8
   llm/
@@ -64,7 +64,7 @@ runs(id INTEGER PK, run_date TEXT UNIQUE,   -- 北京日期 YYYY-MM-DD
      status TEXT,                          -- running | ok | partial | failed
      started_ts, finished_ts, n_candidates, n_selected,
      cost_cny REAL, error TEXT, log TEXT)
-brief_items(id INTEGER PK, run_date TEXT, video_id TEXT, source TEXT,  -- favorite | keyword:<kw>
+brief_items(id INTEGER PK, run_date TEXT, video_id TEXT, source TEXT,  -- favorite | like | history，历史记录可能保留 keyword:<kw>
             rank INTEGER, score REAL, score_detail TEXT,              -- JSON
             card TEXT,                                                -- JSON；拆解失败时为 NULL
             card_status TEXT,                                         -- ok | title_only | failed | over_budget
@@ -83,17 +83,17 @@ events(id INTEGER PK, ts INTEGER, type TEXT, payload TEXT)   -- open | act | fin
 llm_calls(id INTEGER PK, ts, run_date, model, in_tokens, out_tokens, cache_hit_tokens, cost_cny, ok)
 ```
 
-## 4. 每晚流程（`python -m dya.pipeline.nightly [--date] [--dry-run] [--fake]`）
+## 4. 每晚流程（`python -m dya.pipeline.nightly [--date] [--dry-run] [--fake] [--scheduled]`）
 
 1. **加锁并检查幂等**：当天的 run 已经是 `ok` 时直接退出；是 `failed` 或 `partial` 时从失败的步骤继续（各步骤写库都是 upsert）。
-2. **检查登录**：执行 `auth status`。未登录或 token 失效时，run 记为 `failed`，error 写 `AUTH_REQUIRED`，页面提示重新扫码。
+2. **检查登录**：执行 `auth status`。票据缺失或失效且需要重新授权时，run 标记 `AUTH_REQUIRED`，页面提示重新扫码。Access Token 过期时，先尝试用 `user follower-count` 触发续期。
 3. **采集收藏（F1）**：分页读取 `user favorites`（最多 5 页）。接口不返回收藏时间，所以用"已见集合"（`kv.favorites_seen`，JSON 数组）判断新收藏：首次运行把当前全部收藏 ID 写成基线、不产出；之后不在集合里的 ID 才算新收藏，处理后加入集合。被平台过滤的条目（`FilterReason`）跳过并计数。
-4. **关键词补充（F2）**：每个启用的关键词执行 `search video --publish-time 7 --sort-type 1 --count 10`，取第一页。
+4. **补充候选（F2）**：用 `user likes` 从运行日的北京时间零点往前取 30 天点赞（最多 3 页），用 `history video` 从前一日零点起取观看记录（最多 4 页）。按点赞或观看时间过滤，再由模型结合账号定位和关键词粗筛，分别保留最多 10 条和 15 条。
 5. **去重（F3）**：排除 `brief_items` 里出现过的作品和 `kb_cards` 里已有的作品。
 6. **补全**：
    - 对候选作品分批执行 `video get`（每批 ≤20）：拿到评论、点赞、分享、收藏数，以及作者的 Nickname、Signature、UniqueId。
-   - 逐条执行 `video text` 取全文；取不到时退回搜索里的 `high_quality_text`，再取不到就记为 `text_status=empty`。
-   - 作者粉丝数：用 `search users --keyword <Nickname> --count 5` 查，只有昵称和签名**都完全一致**才采用；缓存在 `authors` 表里 7 天；每晚最多查 20 个新作者。查不到时粉丝数记为 NULL。
+   - 逐条执行 `video text` 取全文。空响应记为 `text_status=empty`，调用失败记为 `text_status=error`。已有文本可以用作回退。
+   - 查 `authors` 表中 7 天内更新且昵称和签名匹配的已有粉丝数。没有匹配缓存时记为 NULL。
    - 任何一步失败都只记在这一条上，不中断整个流程。
 7. **评分（F4/F8）**：
    - `viral_ratio = likes / max(author_followers, 1000)`；粉丝数为 NULL 时用 `likes / max(age_days, 1) / 1000` 代替，并在 score_detail 里标 `followers_unknown`。
@@ -102,7 +102,7 @@ llm_calls(id INTEGER PK, ts, run_date, model, in_tokens, out_tokens, cache_hit_t
    - `fresh = exp(-age_days / 7)`。
    - `score = 0.35·norm(log(1+viral_ratio)) + 0.20·norm(save_rate) + 0.10·norm(talk_rate) + 0.10·fresh + 0.25·pref_weight(source, keyword, hook_type)`，`norm` 是当晚候选内的 min-max 归一化（候选只有 1 条时取 0.5）。
    - 收藏来源加 1.0，保证排在前面。
-   - 相关度在第 8 步由 LLM 给出；相关度为 0 的卡片不展示，由下一名递补（最多递补 5 次）。
+   - 相关度由第 8 步给出。相关度为 0 的卡片不展示，由下一名递补（最多递补 5 次）。最终展示顺序用原分数乘以 `0.4 + 0.2 × relevance`，降级项按相关度 2 计算。
 8. **拆解（F5）**：按评分从高到低逐条调用 LLM，每次调用前检查当日预算，超出后剩余条目记为 `over_budget`。LLM 输出必须通过 JSON schema 校验（见 §5），失败重试 1 次，仍失败记为 `failed`，页面只显示原始标题和数据。
 9. **落库**：写入最多 `daily_limit` 条 `brief_items`；run 状态改为 `ok` 或 `partial`；记录花费。
 
@@ -129,8 +129,8 @@ relevance 取 0–3。提示词给模型的信息只有：我的账号定位（�
 
 ## 6. CLI 适配层约束
 
-- 白名单（v1.0 只读）：`auth status`、`user favorites`、`search video`、`search users`、`video get`、`video text`、`--version`。任何不在白名单里的参数组合直接抛异常；**永不传 `--yes`**。
-- 每次调用：超时 60 秒；解析 stdout 里的 JSON；业务数据在 `data.data`（ICD §0）；`ok=false` 或退出码非 0 时抛 `CliError(code, log_id, retryable)`，日志只记 code 和 log_id；`error.details` 含 open_id，**丢弃不存**。
+- 运行只读白名单包含 `--version`、`auth status`、`user follower-count`、`user favorites`、`user likes`、`history video`、`video get`、`video text`。授权页只接受精确的 `auth login --begin` 与 `auth login --complete`。所有命令和参数都经白名单校验，禁止 `--yes`。
+- 每次调用：超时 60 秒；解析 stdout 里的 JSON；作品业务数据在 `data.data`，认证响应在 `data`（ICD §0）；`ok=false` 或退出码非 0 时抛 `CliError(code, log_id, retryable)`，日志只记 code 和 log_id；`error.details` 含 open_id，**丢弃不存**。
 - 固定可执行文件路径（配置项），设置环境变量 `DOUYIN_OPEN_CLI_CONFIG_DIR` 不变。
 - 两次调用之间间隔 ≥1 秒（自我限速）；每晚调用总数 ≤150。
 
@@ -145,18 +145,23 @@ relevance 取 0–3。提示词给模型的信息只有：我的账号定位（�
 | `POST /kb/{id}/delete` · `/tags` | 删除卡片 / 修改标签 |
 | `GET /settings` · `POST /settings` | 关键词、时间、上限、预算；Top3 偏好 |
 | `GET /runs` · `POST /runs/retry` | 运行日志；重试当天任务（后台子进程） |
+| `GET /auth` · `POST /auth/begin` · `POST /auth/complete` | 抖音授权和重新扫码 |
+| `GET /stats` | 七天验收指标 |
+| `GET /hunt` · `POST /hunt` | 用描述在个人视频池中找对标 |
+| `GET /feedback` · `POST /feedback` | 查看和提交反馈工单 |
+| `GET /login` · `POST /login` | 密码登录 |
 | `GET /healthz` | 健康检查 |
 
-- 安全：所有 POST 校验 `Origin` 或 `Referer` 必须是本站；表单带 CSRF token；不使用第三方 CDN，HTMX 放在本地 static 里。
+- 安全要求包括密码登录、签名会话、登录限速、Host 白名单和安全响应头。POST 校验本站 `Origin` 或 `Referer` 以及表单 CSRF。HTMX 从本地静态目录加载。
 - 体验：375px 宽度可用；卡片默认折叠到只显示 headline、why_viral 和数据，点开再看全部；动作按钮高度 ≥44px。
 - PWA：manifest 和图标，方便添加到手机主屏。
 
 ## 8. 部署与运维（M3；2026-12-04 改为公网访问）
 
-> 现状：网页只监听 `127.0.0.1:8787`；`dya-tunnel.service` 运行 Cloudflare quick tunnel 提供公网 HTTPS（`*.trycloudflare.com`），不开放任何入站端口。全站需要密码登录（`web_password_hash`，scrypt），失败限速锁定，响应头含 CSP / HSTS / X-Frame-Options。下文中关于 Tailscale 的描述已过时。
+> 现状：网页只监听 `127.0.0.1:8787`；`dya-tunnel.service` 运行 Cloudflare quick tunnel 提供公网 HTTPS（`*.trycloudflare.com`），不开放任何入站端口。全站需要密码登录（`web_password_hash`，scrypt），失败限速锁定，响应头含 CSP / HSTS / X-Frame-Options。
 
 - 目录：代码放 `~/apps/dya`（git checkout）；数据放 `~/.local/share/dya/dya.db`；配置放 `~/.config/dya/config.toml`（权限 600）。
-- systemd user 单元：`dya-web.service`（uvicorn 绑定 Tailscale IP）、`dya-nightly.service` 加 `.timer`、`dya-backup.timer`（每天备份 SQLite，保留 14 天）。
+- systemd user 单元：`dya-web.service` 提供本地网页，`dya-tunnel.service` 提供临时公网网址，`dya-nightly.timer` 检查简报生成时间，`dya-backup.timer` 每天备份数据库并保留 14 份，`dya-feedback.timer` 每小时检查工单。
 - 日志：journald；应用日志里不能出现 token、API key 或完整 CLI 响应。
 
 ## 9. 测试与验收

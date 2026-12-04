@@ -1,15 +1,12 @@
 # Douyin-analyse · 抖音对标雷达
 
-每天凌晨自动把你的新收藏和赛道爆款拆成"结构卡片"，早上 10 分钟在手机上看完、入库，沉淀成自己的爆款结构库。v1 只给项目发起人自用。
+每天把新收藏、近 30 天的点赞和前一日以来的观看记录整理成结构卡片。手机上可以看简报、保存灵感、在自己的视频池里找对标，以及向 Manager 提交反馈。
 
-- 产品需求：[docs/PRD-v1.md](docs/PRD-v1.md)
-- 技术规格：[docs/SPEC-v1.0.md](docs/SPEC-v1.0.md)
-- 抖音 CLI 接口实测：[docs/ICD-douyin-cli.md](docs/ICD-douyin-cli.md)
-- 进度：[tasks/BOARD.md](tasks/BOARD.md)
-- 执行者守则：[AGENTS.md](AGENTS.md)
-- 入门笔记：[docs/learning/](docs/learning/)
+- [产品需求](docs/PRD-v1.md) · [技术规格](docs/SPEC-v1.0.md) · [抖音 CLI 接口实测](docs/ICD-douyin-cli.md)
+- [进度](tasks/BOARD.md) · [执行者守则](AGENTS.md) · [入门笔记](docs/learning/)
 
 ## 运行方式
+
 需要 Python 3.11 或以上。从仓库根目录安装依赖并跑离线样例。
 
 ```sh
@@ -17,48 +14,60 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pytest -q
-python -m dya.pipeline.nightly --fake --date 2026-12-05
+python -m dya.pipeline.nightly --fake --db ./dya-fake.db
 ```
 
-`--fake` 使用脱敏 CLI 样例和本地模型替身，默认写入与真实模式分开的 `dya-fake.db`。用 `--db PATH` 可指定其他数据库。加 `--dry-run` 可以用内存数据库预览。
+`--fake` 使用脱敏样例和本地模型替身。省略 `--db` 时，测试模式写入独立的 `dya-fake.db`。`--dry-run` 在内存数据库里预演，不调用真实模型。
 
-真实模式读取 `~/.config/dya/config.toml`，参考 `deploy/config.example.toml`。启动前确认抖音 CLI 已授权，模型密钥放私有配置或 `DEEPSEEK_API_KEY`。
-
-### 手机端页面
-
-先生成当天的测试简报，再用同一个离线数据库启动页面。
+本地预览需要设置密码。运行 `python -m dya.web.security`，按提示输入至少 12 位的密码两次。将生成的哈希放进私有配置的 `web_password_hash`。真实模式使用 `~/.config/dya/config.toml`，可参照 `deploy/config.example.toml`。
 
 ```sh
-python -m dya.pipeline.nightly --fake --db ./dya-fake.db
 DYA_DB_PATH=./dya-fake.db DYA_WEB_FAKE=1 python -m uvicorn dya.web.app:app --host 127.0.0.1 --port 8787
 ```
 
-打开 `http://127.0.0.1:8787/`。简报的入库和跳过会刷新处理进度，写灵感会自动入库。知识库支持全文、钩子和标签筛选。设置里的生成时间是北京时间，定时服务在 M3 接入。
+打开 `http://127.0.0.1:8787/`，用刚设置的密码登录。关键词用于模型筛选点赞和观看记录。找对标从个人视频池检索。
 
 ## 部署
 
-在连接 Tailscale 的 Linux 部署机上，使用能运行 `systemctl --user` 的账号。从最新的 `main` 检出仓库后运行安装脚本。
+在能运行 `systemctl --user` 的 Linux x86_64 部署账号下，从最新的 `main` 执行安装脚本。
 
 ```sh
 bash deploy/install.sh
 ```
 
-安装脚本使用 Python 3.11 或以上、curl 和 systemd 用户服务。首次运行生成权限为 600 的 `~/.config/dya/config.toml`。重新运行会更新依赖及服务文件，并保留已有配置。
+安装脚本会更新依赖和用户服务。首次运行生成权限为 600 的 `~/.config/dya/config.toml`，已有配置会保留。保持服务监听 `127.0.0.1:8787`，使用 Cloudflare Tunnel 对外提供 HTTPS。把 DeepSeek 密钥 `llm_api_key`、`web_password_hash` 和随机 `web_secret` 保存在该私有配置，核对 `allowed_hosts` 包含本机与使用中的隧道域名。保存后重启网页服务。
 
-在私有配置文件中填入 DeepSeek 密钥 `llm_api_key`。服务默认监听 `100.125.59.79:8787`。如果部署机的 Tailscale IPv4 或 MagicDNS 名称不同，更新 `bind_host`、`allowed_hosts`。使用 MagicDNS 完整域名时，填入本机的确切域名。保存后运行 `systemctl --user restart dya-web.service`。手机连上 Tailscale 后，打开该地址。用 `/healthz` 检查服务状态。
+```sh
+systemctl --user restart dya-web.service
+curl -fsS http://127.0.0.1:8787/healthz
+journalctl --user -u dya-tunnel.service -b -o cat |
+  sed -nE 's#.*(https://[a-zA-Z0-9-]+\.trycloudflare\.com).*#\1#p' |
+  tail -n 1
+```
+
+最后一条命令显示本次启动发布的临时 HTTPS 网址。手机打开该网址后用密码登录。Quick Tunnel 进程重启后会生成新网址，普通代码部署只需重启网页服务。改密码时在部署机重新运行 `.venv/bin/python -m dya.web.security`，替换私有配置中的哈希并重启网页服务。旧会话随密码变更失效。
 
 ## 运维
 
 ```sh
-systemctl --user status dya-web.service dya-nightly.timer dya-backup.timer
+systemctl --user status dya-web.service dya-tunnel.service dya-nightly.timer dya-backup.timer dya-feedback.timer
 journalctl --user -u dya-web.service -u dya-nightly.service -u dya-backup.service -n 80
 systemctl --user start dya-nightly.service
 .venv/bin/python -m dya.pipeline.nightly --date 2026-12-05 --dry-run
 .venv/bin/python -m dya.pipeline.nightly --date 2026-12-05
 ```
 
-定时器每 15 分钟检查一次。到设置页指定的北京时间才执行，当天已成功则跳过。临时手动重跑用最后一条命令并换成实际日期。服务连续失败时，可在运行日志看错误代码。
+定时器每 15 分钟检查一次，使用设置中的北京时间判断是否该执行，当天已成功就跳过。手动重跑时把示例日期换成实际日期。遇到 `AUTH_REQUIRED`，在已登录的网站点击重新扫码，完成抖音授权后到运行页重试。凭据和完整 CLI 响应只供本地排查。
 
-出现 `AUTH_REQUIRED` 时，在部署账号下运行 `douyin-open-cli auth login`，用抖音扫码确认。再运行 `douyin-open-cli auth status` 核对授权，在网页的运行日志页重试。日志和仓库都不要附授权二维码、凭据或完整响应。
+备份在北京时间 04:30 执行，通过 SQLite 在线备份接口在数据库同目录的 `backups/` 留存最近 14 份。手动备份用 `.venv/bin/python -m dya.db.backup`。
 
-备份在北京时间 04:30 通过 SQLite 在线备份接口执行，默认在数据库同目录的 `backups/` 保留 14 份。可以用 `.venv/bin/python -m dya.db.backup` 手动触发。
+反馈页是 `/feedback`，Manager 的用户定时器每小时检查待办。在部署仓库根目录可以查看和处理工单。
+
+```sh
+.venv/bin/python -m dya.tickets pending
+.venv/bin/python -m dya.tickets show ID
+.venv/bin/python -m dya.tickets status ID doing
+.venv/bin/python -m dya.tickets reply ID --file 回复.md --status done
+```
+
+工单权限、处理流程和其他状态见[反馈工单处理手册](docs/ops/FEEDBACK-AGENT.md)。

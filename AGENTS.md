@@ -13,11 +13,12 @@
 - 代码兼容 Python 3.11+（部署机是 3.12.3）。
 
 ## 3. 安全红线（违反即验收不通过）
-- **真实数据可以用**：用户已授权你在 Mac 上直接运行 `douyin-open-cli` 的**只读命令**（`auth status`、`user favorites`、`search video`、`search users`、`video get`、`video text`、`video list`、`user follower-count`、`--help`）获取真实数据，用于开发、调试和对照 ICD。
+- **真实数据可以用**：用户已授权你在 Mac 上直接运行 `douyin-open-cli` 的**只读命令**（`auth status`、`user favorites`、`user likes`、`history video`、`video get`、`video text`、`video list`、`user follower-count`、`--version`、`--help`）获取真实数据，用于开发、调试和对照 ICD。
 - **永远不执行写操作**：不传 `--yes`，不调用 `video upload/publish`、`comment create/reply`、`avatar` / `high-code-avatar` 的写命令、`auth logout`。这是保护用户账号，不是数据问题。
 - **真实数据不进 git**：仓库是公开的。真实响应存到 `tests/fixtures/real/`（已在 .gitignore）。提交的自动化测试仍只依赖 `tests/fixtures/cli/` 的脱敏样例和 FakeLLM，保证任何机器上都能离线跑。需要新的可提交样例时，用 `python3 -I tools/sanitize_fixture.py 真实.json 输出.json` 脱敏后再提交。
 - 不提交任何密钥、token、数据库文件；日志里不出现 token、API key、完整 CLI 响应。
-- CLI 适配层必须有只读白名单（SPEC §6），程序里永远不拼 `--yes`。
+- CLI 适配层按 SPEC §6 校验命令和参数。网页仅为用户发起的授权开放 `auth login --begin` 和 `auth login --complete` 两个精确组合。测试使用模拟数据，执行者在 Mac 上只运行只读组合。
+- 网页只监听本机，由 Cloudflare Tunnel 提供公网 HTTPS。保留密码登录、限速、Host 白名单、同源及 CSRF 校验和安全响应头。
 - 发现真实数据与 ICD 不一致：在 OUTBOX 记下差异，按真实数据实现，Manager 会更新 ICD。
 
 ## 4. 协作协议
