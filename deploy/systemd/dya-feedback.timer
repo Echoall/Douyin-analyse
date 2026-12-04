@@ -1,0 +1,10 @@
+[Unit]
+Description=Check feedback tickets every hour
+
+[Timer]
+OnCalendar=*-*-* *:07:00
+Persistent=true
+Unit=dya-feedback.service
+
+[Install]
+WantedBy=timers.target

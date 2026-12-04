@@ -8,12 +8,12 @@
   <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false}'>
   <title>{% block title %}晨报{% endblock %}</title>
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('dya-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
-  <link rel="stylesheet" href="/static/app.css?v=36">
+  <link rel="stylesheet" href="/static/app.css?v=37">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/static/icon-192.png">
   <link rel="apple-touch-icon" href="/static/icon-192.png">
   <script src="/static/htmx.min.js" defer></script>
-  <script src="/static/app.js?v=36" defer></script>
+  <script src="/static/app.js?v=37" defer></script>
 </head>
 <body>
   <header class="mast">
@@ -22,8 +22,8 @@
   </header>
   <div class="bar">
     <nav class="views" aria-label="主导航">
-      {% for key, url, label in [('brief', '/', '今日'), ('kb', '/kb', '结构库'), ('stats', '/stats', '看板'), ('settings', '/settings', '设置')] %}
-        <a href="{{ url }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% for key, url, label in [('brief', '/', '今日'), ('kb', '/kb', '结构库'), ('hunt', '/hunt', '找对标'), ('feedback', '/feedback', '反馈'), ('settings', '/settings', '设置')] %}
+        <a href="{{ url }}"{% if active == key or (key == 'settings' and active in ('stats', 'runs', 'auth')) %} aria-current="page"{% endif %}>{{ label }}{% if key == 'feedback' and unread %}<sup class="badge" aria-label="{{ unread }} 条新回复">{{ unread }}</sup>{% endif %}</a>
       {% endfor %}
       {% block count %}{% endblock %}
     </nav>

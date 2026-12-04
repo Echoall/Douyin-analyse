@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}找对标 · 晨报{% endblock %}
+{% block body %}
+<section class="plain">
+  <form method="post" action="/hunt" class="hunt-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <h3>你想找什么样的对标</h3>
+    <textarea name="query" rows="4" maxlength="500" required placeholder="随便说，越像聊天越好。比如：想找那种先晒出成绩、再一步步讲怎么整理错题的口播，最好是高三学生自己出镜，别是卖课的。"></textarea>
+    <p class="aside">AI 会先把它拆成搜索词和判断标准，再去抖音搜、逐条打匹配分，大约 1–3 分钟。</p>
+    <button class="btn primary">开始找</button>
+  </form>
+  {% if error %}<p class="risk" role="alert">{{ error }}</p>{% endif %}
+</section>
+{% include "hunt_panel.html" %}
+{% if history | length > 1 %}
+<section class="plain">
+  <h3>最近找过</h3>
+  <ul class="links">{% for h in history %}<li><a href="/hunt?id={{ h.id }}">{{ h.query[:40] }}{{ '…' if h.query | length > 40 else '' }}</a> <span class="aside">{{ h.created_ts | md }} · {{ {'queued':'排队','running':'进行中','ok':'完成','failed':'失败'}[h.status] }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}反馈 · 晨报{% endblock %}
+{% block body %}
+<section class="plain">
+  <form method="post" action="/feedback" class="feedback-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <fieldset class="kinds"><legend class="visually-hidden">类型</legend>
+      {% for key, label in [('idea', '想要的功能'), ('bug', '遇到问题'), ('question', '疑问')] %}
+        <label><input type="radio" name="kind" value="{{ key }}"{% if loop.first %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <textarea name="text" rows="4" maxlength="2000" required placeholder="哪里不好用、想要什么、哪里看不懂，直接写。截图描述清楚在哪个页面、点了什么更好。"></textarea>
+    <div class="row"><p class="aside">Manager 每小时看一次。处理完会在下面回复：改了什么、你可以怎么试。</p><button class="btn primary">提交</button></div>
+  </form>
+  {% if error %}<p class="risk" role="alert">{{ error }}</p>{% endif %}
+</section>
+<section class="tickets">
+  {% for t in tickets %}
+    <article class="ticket s-{{ t.status }}" id="t{{ t.id }}">
+      <p class="kicker"><span class="no">#{{ t.id }}</span><span class="status">{{ statuses[t.status] }}</span><span>{{ kinds[t.kind] }}</span><span>{{ t.created_ts | md }}</span></p>
+      <h2 class="ticket-title">{{ t.title }}</h2>
+      <div class="thread">
+        {% for m in threads[t.id] %}
+          {% if m.author == 'manager' %}
+            <div class="msg manager"><h3>Manager 回复 · {{ m.ts | md }}</h3><div class="msg-body">{{ m.body }}</div></div>
+          {% elif not loop.first %}
+            <div class="msg user"><h3>你 · {{ m.ts | md }}</h3><div class="msg-body">{{ m.body }}</div></div>
+          {% else %}
+            <div class="msg first"><div class="msg-body">{{ m.body }}</div></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <details class="structure"{% if opened == t.id %} open{% endif %}><summary>{{ '追问 / 补充' if t.status != 'needinfo' else '补充信息' }}</summary>
+        <form method="post" action="/feedback/{{ t.id }}/reply" class="reply-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <textarea name="body" rows="3" maxlength="4000" required aria-label="追问内容"></textarea>
+          <div class="row"><button class="linklike strong">发送</button></div>
+        </form>
+      </details>
+    </article>
+  {% else %}
+    <p class="lede">还没有反馈。用的时候觉得哪里别扭，随手写下来就好。</p>
+  {% endfor %}
+</section>
+{% endblock %}

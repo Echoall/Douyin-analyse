@@ -1,0 +1,61 @@
+<section id="hunt" class="hunt"{% if hunt and hunt.status in ('queued', 'running') %} hx-get="/hunt/{{ hunt.id }}/panel" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% if hunt %}
+  <div class="plain">
+    <p class="aside">你的描述 · {{ hunt.created_ts | md }}</p>
+    <p class="quote">{{ hunt.query }}</p>
+    {% if plan %}
+      <h3>AI 的理解</h3>
+      <p class="plan-summary">{{ plan.summary }}</p>
+      <dl class="facts">
+        <dt>搜索词</dt><dd>{{ plan.keywords | join('、') }}</dd>
+        <dt>范围</dt><dd>{{ {0:'不限时间',1:'近一天',7:'近一周',180:'近半年'}[plan.publish_time] }} · {{ {'likes':'按点赞','newest':'按最新','relevance':'综合排序'}[plan.sort] }}</dd>
+        {% if plan.must %}<dt>必须</dt><dd>{{ plan.must | join('；') }}</dd>{% endif %}
+        {% if plan.avoid %}<dt>排除</dt><dd>{{ plan.avoid | join('；') }}</dd>{% endif %}
+        {% if plan.signals %}<dt>看重</dt><dd>{{ plan.signals | join('；') }}</dd>{% endif %}
+      </dl>
+    {% endif %}
+    {% if hunt.status in ('queued', 'running') %}
+      <p class="lede working" role="status">{{ '正在理解你的描述…' if not plan else '正在抖音里搜、逐条判断匹配度…' }}（页面会自动刷新）</p>
+    {% elif hunt.status == 'failed' %}
+      <p class="risk" role="alert">没找完：{{ {'NO_CANDIDATES':'这些搜索词没有搜到作品，换个说法再试','LLM_BUDGET_EXHAUSTED':'今天的模型预算用完了，可以在设置里调高或明天再试'}.get(hunt.error, hunt.error) }}</p>
+    {% else %}
+      <p class="lede">找到 {{ results | length }} 条匹配的作品{% if hunt.cost_cny %}，模型花费 ¥{{ '%.3f' | format(hunt.cost_cny) }}{% endif %}。值得学的点「入库」，会打上「找对标」标签放进结构库。</p>
+    {% endif %}
+  </div>
+  {% for item in results %}
+    {% set c = item.card %}
+    <article class="item{% if item.status != 'pending' %} acted {{ item.status }}{% endif %}" id="r-{{ item.id }}">
+      {% if item.status != 'pending' %}<div class="fold"><span class="mark">{{ '入库' if item.status == 'kept' else '跳过' }}</span><span class="ft">{{ c.headline if c else item.title }}</span><button class="reopen" type="button">展开</button></div>{% endif %}
+      <div class="body">
+        <p class="kicker"><span class="no">{{ '%02d' | format(item.rank) }}</span>
+          <span class="match m{{ item.match }}">{{ {3:'非常符合',2:'基本符合',1:'沾边'}[item.match] }}</span>
+          {% if item.author_name %}<span>{{ item.author_name }}</span>{% endif %}
+          {% if item.age_days is not none %}<span>{{ item.age_days | ago }}</span>{% endif %}
+          {% if c %}<em class="hook">{{ c.hook_type }}</em>{% endif %}</p>
+        <h2>{{ c.headline if c else item.title }}</h2>
+        <p class="why-match">{{ item.reason }}{% if item.matched %}<span class="aside"> · 命中：{{ item.matched | join('；') }}</span>{% endif %}</p>
+        <div class="evidence">
+          {% if item.collects is not none %}<span class="ev hero"><small>收藏 · {{ '比赞还多' if item.save_ratio is not none and item.save_ratio >= 1 else '赞的 ' ~ ((item.save_ratio or 0) * 100) | round | int ~ '%' }}</small><b>{{ item.collects | wan }}</b></span>{% endif %}
+          <span class="ev{{ '' if item.collects is not none else ' hero' }}"><small>点赞</small><b>{{ item.likes | wan }}</b></span>
+          <span class="ev"><small>日均赞</small><b>{{ item.daily_likes | wan }}</b></span>
+        </div>
+        {% if c %}
+          <h3>为什么起量</h3><ol class="why">{% for r in c.why_viral %}<li>{{ r }}</li>{% endfor %}</ol>
+          <div class="take"><h3>你可以借</h3>{% for t in c.takeaways %}<p>{{ t }}</p>{% endfor %}</div>
+        {% endif %}
+        <details class="structure"><summary>{{ '结构与原作品' if c else '原作品' }}</summary>
+          {% if c and c.beats_display %}<ol class="timeline">{% for beat in c.beats_display %}<li><b>{{ ['开头', '中段', '结尾'][loop.index0] if loop.index0 < 3 else '' }}</b><span>{{ beat }}</span></li>{% endfor %}</ol>{% endif %}
+          <dl class="facts"><dt>原标题</dt><dd>{{ item.title }}</dd></dl>
+          {% if item.link %}<p><a href="{{ item.link }}" rel="noopener noreferrer" target="_blank">在抖音打开原作品 →</a></p>{% endif %}
+        </details>
+        {% if item.status == 'pending' %}
+        <div class="row-actions">
+          <form method="post" action="/hunt/results/{{ item.id }}/skip" hx-post="/hunt/results/{{ item.id }}/skip" hx-target="#hunt" hx-swap="outerHTML"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">跳过</button></form>
+          <form method="post" action="/hunt/results/{{ item.id }}/keep" hx-post="/hunt/results/{{ item.id }}/keep" hx-target="#hunt" hx-swap="outerHTML"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary">入库</button></form>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+  {% endfor %}
+{% endif %}
+</section>
