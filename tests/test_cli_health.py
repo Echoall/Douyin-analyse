@@ -63,12 +63,16 @@ def test_nightly_persists_version_and_removed_command_and_web_explains_it(tmp_pa
         migrate(db)
         repo = Repository(db)
         run = run_nightly(repo, MissingCommand(), FakeLLM(), cfg, DAY)
-        assert run["status"] == ("failed" if command == ("auth", "status") else "partial")
-        assert run["error"] == code
         assert "cli_version=1.0.10" in run["log"] and code in run["log"]
         if command in {("user", "likes"), ("history", "video")}:
+            # 工单 #4：点赞 / 观看历史下线后只靠收藏，不算失败、不重试
             source = "like" if command == ("user", "likes") else "history"
-            assert source not in repo.get(f"nightly:{DAY}:sources")
+            assert run["status"] == "ok" and run["error"] is None
+            assert f"{source}_retired={code}" in run["log"]
+            assert repo.get(f"nightly:{DAY}:sources")[source] == []
+            return
+        assert run["status"] == ("failed" if command == ("auth", "status") else "partial")
+        assert run["error"] == code
     with TestClient(create_app(cfg, fake=True, auth=False)) as client:
         response = client.get("/runs")
         assert response.status_code == 200

@@ -101,7 +101,7 @@
   {% elif not run or run.status not in ('failed', 'partial') %}
     <section class="empty">
       <strong>{{ '今天没有新样本。' if run and run.status == 'ok' else '简报还没生成。' }}</strong>
-      <p>{{ '下一轮会继续看你的新收藏和关键词。' if run and run.status == 'ok' else '每天北京时间凌晨生成，生成后会出现在这里。' }}</p>
+      <p>{{ '在抖音里收藏好对标，下一轮就会拆解新收藏的。' if run and run.status == 'ok' else '每天北京时间凌晨生成，生成后会出现在这里。' }}</p>
     </section>
   {% endif %}
 </section>
