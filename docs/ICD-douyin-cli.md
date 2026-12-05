@@ -97,6 +97,13 @@ high_quality_text              ← 可能为空，最长约 3500 字（截断）
 - CLI 1.0.12 已发布（尚未安装）。
 - 令牌续期触发改用 `user favorites --count 1`。
 
+## 12. 2026-12-05 10:08（北京）VPS 实测：CLI 自动升级到 1.0.12
+- 顶层命令只剩 `auth`、`self`、`user`（仅 `favorites`）、`video`（`list`、`text`、`parse`）。
+- `user likes`、`history video`、`user follower-count` 在 1.0.12 里**命令本身已删除**（`unknown command`），不再是接口报错。
+- `video parse` 与 `video text` 调用同一个接口（`--dry-run` 对比），只是别名。
+- 登录正常：`auth status` 为 `valid`，三个必需权限都在，`missing_scopes` 为空。
+- 12-05 03:00 的每晚任务因此只拿到收藏来源（3 条候选），run 记为 `partial`，错误 `CLI_COMMAND_REMOVED:history video`。
+
 ## 变更日志
 - 2026-12-04：建档，完成 M0 实测（第 1–7 节）。
 - 2026-12-04 19:20（北京）：实测 Access Token 过期后 `auth status` 返回 `logged_in=false, credential_status=expired`；调用任一业务命令（`user follower-count`）后自动续期，状态回到 `valid`，新令牌约 6 小时有效。夜间任务据此改为：只有 missing/invalid/要求重新授权才判 AUTH_REQUIRED，expired 时先用 `user follower-count` 触发续期。
