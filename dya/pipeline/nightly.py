@@ -42,6 +42,18 @@ def removed_in(notes):
     return None
 
 
+def retire_removed(notes):
+    """点赞 / 观看历史已于 CLI 1.0.12 下线，用户（工单 #4）选择只靠收藏：
+    这两条来源报「命令已删除」时视为永久缺席，不让 run 变 partial、不触发重试；
+    每晚仍会试一次，抖音恢复后自动重新用上。"""
+    out = []
+    for note in notes:
+        source, marker, tail = note.partition(": ")
+        code = tail.split(" [", 1)[0]
+        out.append(f"{source}_retired={code}" if marker and REMOVED_CODE.fullmatch(code) else note)
+    return out
+
+
 def restore_candidate(record):
     video = record["video"].copy()
     video["author"] = Author(**video["author"])
@@ -75,9 +87,10 @@ def collect(repo, cli, day, keywords, llm=None, profile=""):
     if "like" not in saved:
         # 点赞是明确的兴趣信号，取近 30 天；presented 去重保证每条只出现一次，旧赞会在几天内逐步消化
         likes, like_notes = collect_recent_likes(cli, since - 29 * 86400 * 1000)
+        like_notes = retire_removed(like_notes)
         notes.extend(like_notes)
         kept, ok = relevant(llm, list(likes.values()), profile, keywords, 10) if likes else ([], True)
-        if ok and not removed_in(like_notes):
+        if ok:
             saved["like"] = list(map(asdict, kept))
             notes.append(f"like_kept={len(kept)}")
         else:
@@ -85,9 +98,10 @@ def collect(repo, cli, day, keywords, llm=None, profile=""):
             notes.append("like_prefilter: incomplete")
     if "history" not in saved:
         history, history_notes = collect_history(cli, since)
+        history_notes = retire_removed(history_notes)
         notes.extend(history_notes)
         kept, ok = relevant(llm, list(history.values()), profile, keywords, 15) if history else ([], True)
-        if ok and not removed_in(history_notes):
+        if ok:
             saved["history"] = list(map(asdict, kept))
             notes.append(f"history_kept={len(kept)}")
         else:
